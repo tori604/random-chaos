@@ -41,9 +41,14 @@
 <div id="shop" class="hidden">
   <div class="sh"><b>ショップ</b><span class="g" id="shopGold"></span><span id="shopWhere"></span><span class="sp"></span><button type="button" id="shopUndo">取り消し</button><button type="button" id="shopClose">閉じる（P）</button></div>
   <div class="lb">おすすめビルド</div><div class="rec" id="shopRec"></div>
-  <div class="tabs" id="shopTabs"></div>
-  <div class="grid" id="shopGrid"></div>
-  <div class="det" id="shopDetail">アイテムにマウスを重ねると、効果が表示されます。左クリックで購入、持ち物を右クリックで売却します。</div>
+  <div class="body">
+    <div class="list"><div class="tabs" id="shopTabs"></div><div class="grid" id="shopGrid"></div></div>
+    <div class="view">
+      <div class="lb">合成ツリー（クリックした品だけを購入）</div><div class="tree" id="shopTree"></div>
+      <div class="det" id="shopDetail"></div>
+      <div class="lb">これから作れるもの</div><div class="into" id="shopInto"></div>
+    </div>
+  </div>
   <div class="msg" id="shopMsg"></div>
   <div class="lb">持ち物（右クリックで売る）</div><div class="inv" id="shopInv"></div>
 </div>

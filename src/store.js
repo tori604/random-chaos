@@ -23,6 +23,21 @@ export function priceOf(h,id){
   return {price,used};
 }
 
+// 画面に出す合成ツリー。owned＝持っている材料、covered＝持っている品の下にある材料
+export function treeOf(h,id){
+  const pool=h.items.slice();
+  const node=(nid,root,covered)=>{
+    const i=root||covered?-1:pool.indexOf(nid),owned=i>=0;
+    if(owned)pool.splice(i,1);
+    const children=ITEMS[nid].from.map(c=>node(c,false,covered||owned));
+    const paid=children.reduce((s,c)=>s+(c.owned?ITEMS[c.id].cost:c.paid),0);
+    return {id:nid,owned,covered,children,paid,price:owned?0:ITEMS[nid].cost-paid};
+  };
+  const tree=node(id,true,false);
+  tree.owned=ITEMS[id].tier!=='basic'&&h.items.includes(id);
+  return tree;
+}
+
 // 買えないときは理由を返す
 export function buyError(h,id){
   const it=ITEMS[id],{price,used}=priceOf(h,id),rest=h.items.filter((_,i)=>!used.has(i));

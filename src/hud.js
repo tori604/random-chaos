@@ -8,6 +8,7 @@ import { spellOf } from './spells.js';
 import { drawSpellIcon } from './spellIcons.js';
 import { ITEMS, ACTIVE, TIER_COLOR, itemDesc } from './items.js';
 import { canShop } from './store.js';
+import { drawItemIcon } from './itemIcons.js';
 
 /* ---------- HUD ---------- */
 // HUDのパネルを描き、クリックを通さない範囲として登録する
@@ -57,7 +58,7 @@ export function drawHUD(){
     const cx=ix+6+(i%3)*(cell+3),cy=py+10+Math.floor(i/3)*(cell+4),it=ITEMS[h.items[i]];
     rr(cx,cy,cell,cell,5);ctx.fillStyle='#17203a';ctx.fill();ctx.strokeStyle=it?TIER_COLOR[it.tier]:'#2c3a62';ctx.lineWidth=1.5;ctx.stroke();
     if(it){
-      ctx.fillStyle='#e8eefc';ctx.textAlign='center';ctx.font=`700 ${cell<28?9:11}px "Zen Kaku Gothic New",sans-serif`;ctx.fillText(it.name.slice(0,2),cx+cell/2,cy+cell/2+1);
+      drawItemIcon(ctx,it.id,cx+3,cy+3,cell-6);ctx.textAlign='center';ctx.font='700 11px sans-serif';
       const p=it.p.find(k=>ACTIVE[k]);
       if(p){
         const left=(h.itemCd[p]||0)-S.gameT;
@@ -121,6 +122,6 @@ function drawBoard(){
   for(const t of [0,1]){const cx=bx+14+t*bw/2,list=S.HER.filter(h=>h.team===t);ctx.textAlign='left';ctx.fillStyle=TCOL[t];ctx.font='800 16px sans-serif';ctx.fillText(`${TNAME[t]}チーム　${S.score[t]}キル`,cx,by+24);
     list.forEach((h,i)=>{const y=by+58+i*44;ctx.fillStyle=h.def.color;ctx.beginPath();ctx.arc(cx+14,y,14,0,7);ctx.fill();ctx.fillStyle='#10162a';ctx.font='800 14px serif';ctx.textAlign='center';ctx.fillText(h.def.glyph,cx+14,y+1);
       ctx.textAlign='left';ctx.fillStyle=h===S.player?'#f3d27e':'#fff';ctx.font='700 13px sans-serif';ctx.fillText(`${h.name}  Lv${h.level}`,cx+36,y-7);
-      ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.fillText(`${h.k}/${h.d}/${h.a} CS${h.cs}　${h.items.map(i=>ITEMS[i].name.slice(0,2)).join(' ')}`,cx+36,y+10,bw/2-60);
+      ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.fillText(`${h.k}/${h.d}/${h.a} CS${h.cs}`,cx+36,y+10);h.items.forEach((id,n)=>drawItemIcon(ctx,id,cx+150+n*20,y+1,18));
       ctx.font='10px sans-serif';ctx.textAlign='right';ctx.fillText(h.augs.map(a=>a.name).join('・'),cx+bw/2-26,y-8,bw/2-170);})}
 }
