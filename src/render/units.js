@@ -23,6 +23,10 @@ const GEAR={
   garou(g){for(const z of [-18,18])for(let i=-1;i<=1;i++){const c=mesh(GEO.cone,mat('#e8e0d0'),2.2,16,2.2,22,32+i*4,z+i*2,g);c.rotation.z=-Math.PI/2}mesh(GEO.cone,mat('#6b4a2b'),5,12,5,-4,63,-8,g);mesh(GEO.cone,mat('#6b4a2b'),5,12,5,-4,63,8,g)},
   stella(g){mesh(GEO.cyl,mat('#33407a'),2.2,52,2.2,10,28,19,g);mesh(GEO.octa,mat('#cfe0ff',.9),8,8,8,10,58,19,g);mesh(GEO.cone,mat('#33407a'),15,26,15,0,66,0,g)},
   block(g){mesh(GEO.sphere,mat('#9c8668'),11,11,11,10,22,25,g);mesh(GEO.sphere,mat('#9c8668'),11,11,11,10,22,-25,g);mesh(GEO.sphere,mat('#7a6a52'),7,6,7,-2,66,0,g)},
+  ciel(g){mesh(GEO.cyl,mat('#c9d8f0'),1.6,40,1.6,12,26,18,g);mesh(GEO.sphere,mat('#9fe8ff',.8),5,5,5,12,48,18,g);mesh(GEO.torus,mat('#e8f6ff'),9,9,9,0,60,0,g).rotation.x=Math.PI/2;mesh(GEO.octa,mat('#bff0ff',.7),4,6,4,-8,36,-22,g)},
+  zephyr(g){mesh(GEO.box,mat('#3a4a5c'),24,5,5,16,34,19,g);mesh(GEO.cyl,mat('#4fd0c0',.5),3,10,3,30,34,19,g).rotation.z=Math.PI/2;mesh(GEO.box,mat('#8a5a3a'),6,12,5,8,28,19,g);mesh(GEO.cone,mat('#2f6f68'),14,14,14,0,62,0,g)},
+  momiji(g){mesh(GEO.sphere,mat('#ff8a3d',.9),6,6,6,14,36,18,g);mesh(GEO.cone,mat('#ff8a3d',.9),4,9,4,14,43,18,g);mesh(GEO.box,mat('#f4efe6'),9,13,1,-2,34,-20,g);mesh(GEO.cyl,mat('#1f1a3a'),9,10,9,0,61,0,g)},
+  claus(g){mesh(GEO.box,mat('#9aa3b8'),34,3,4,22,32,19,g);mesh(GEO.box,mat('#c0304a'),3,12,3,4,32,19,g);mesh(GEO.torus,mat('#6b7288'),9,9,9,-6,30,-22,g);mesh(GEO.cone,mat('#4a1220'),5,13,5,-3,62,-9,g);mesh(GEO.cone,mat('#4a1220'),5,13,5,-3,62,9,g)},
   elvira(g){mesh(GEO.cyl,mat('#c9a24b'),2.2,70,2.2,14,34,19,g).rotation.z=-.35;mesh(GEO.cone,mat('#fff1c2',.5),6,18,6,28,72,19,g).rotation.z=-.35;mesh(GEO.torus,mat('#f3d27e',.3),10,10,10,0,60,0,g).rotation.x=Math.PI/2},
 };
 

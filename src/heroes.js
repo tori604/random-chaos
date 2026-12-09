@@ -3,6 +3,7 @@ import { SP, clampRange } from './util.js';
 import { shieldU, buffU, heal, burst, ring, shot, aoe, dash } from './combat.js';
 import { BATCH1 } from './heroes/batch1.js';
 import { BATCH2 } from './heroes/batch2.js';
+import { BATCH3 } from './heroes/batch3.js';
 
 /* ---------- 英雄 ---------- */
 // ステータスは「レベル1の値」と「レベルごとの成長(…g)」。mp が 0 の英雄はリソースなし
@@ -62,4 +63,4 @@ const BASE=[
 ];
 
 // 追加の英雄は src/heroes/ にまとめている（4体ずつ）
-export const HEROES=[...BASE,...BATCH1,...BATCH2];
+export const HEROES=[...BASE,...BATCH1,...BATCH2,...BATCH3];

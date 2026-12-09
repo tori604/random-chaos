@@ -13,7 +13,7 @@ import { addMark, dispel, updateMech, updateAuras } from './mech.js';
 /* ---------- 生成 ---------- */
 function mkUnit(o){const u=Object.assign({id:++S.uid,x:0,y:0,vx:0,vy:0,r:16,hp:100,maxHp:100,armor:0,mr:0,dead:false,team:0,shield:0,shieldT:0,stunT:0,rootT:0,slowT:0,slowA:0,buffs:[],dmgBy:{},marks:{},auras:[],fearT:0,charmT:0,forced:null,cage:null,channelT:0,atkCd:0,target:null,moveTo:null,face:0},o);S.units.push(u);return u}
 export function mkHero(def,team,isPlayer,slot){
-  const h=mkUnit({kind:'hero',def,team,isPlayer,name:def.name,level:3,xp:0,items:[],passives:new Set(),undo:[],itemCd:{},shopT:0,woundT:0,chillT:0,stasisT:0,dot:null,revive:null,blade:false,stormCount:0,tearMana:0,tearNext:0,sunT:1,frostT:0,eternal:0,eternalT:0,gold:GOLD.start,earned:GOLD.start,cs:0,streak:0,deathStreak:0,guard:null,encore:false,powMul:1,huntOn:false,slowShots:0,hist:[],histT:0,r:def.r,cds:{Q:0,W:0,E:0,R:0,D:0,F:0},spells:['flash','snowball'],burn:null,
+  const h=mkUnit({kind:'hero',def,team,isPlayer,name:def.name,level:3,xp:0,items:[],passives:new Set(),undo:[],itemCd:{},shopT:0,woundT:0,chillT:0,stasisT:0,dot:null,revive:null,blade:false,stormCount:0,tearMana:0,tearNext:0,sunT:1,frostT:0,eternal:0,eternalT:0,gold:GOLD.start,earned:GOLD.start,cs:0,streak:0,deathStreak:0,guard:null,encore:false,huntOn:false,slowShots:0,hist:[],histT:0,r:def.r,cds:{Q:0,W:0,E:0,R:0,D:0,F:0},spells:['flash','snowball'],burn:null,
     mp:0,mods:{hp:0,hpPct:0,mp:0,ad:0,adPct:0,ap:0,apPct:0,as:0,ms:0,haste:0,ls:0,omni:0,armor:0,mr:0,crit:0,armorPen:0,magicPen:0,magicPenFlat:0,tenacity:0,msPct:0,critDmg:0,healPower:0,autoCut:0,hpRegenPct:0,mpRegenPct:0,costMul:1,size:1,rcd:1,range:0},flags:{},augs:[],k:0,d:0,a:0,
     respawnT:0,autoCount:0,aiT:Math.random()*.2,mark:null,markT:0,augT:{},orbA:0,orbHit:{},laneOff:rnd(-110,110),face:team?Math.PI:0});
   h.x=team?W-150:150;h.y=MIDY+(slot-2)*60;computeStats(h,true);h.hp=h.maxHp;h.mp=h.maxMp;S.HER.push(h);return h;
@@ -127,7 +127,7 @@ function trigAoe(a){
   if(foes)for(const u of S.units)if(isMob(u)&&!u.dead&&u.team!==a.team&&Math.hypot(u.x-a.x,u.y-a.y)<o.r+rad(u)*.6){if(o.dmg)dealDamage(a.src,u,o.dmg,'skill',o.dtype);skillHit(a.src,u,o)}
   if(o.allyHeal||o.allyBuff||o.allyShield)for(const u of S.HER)if(u.team===a.team&&!u.dead&&Math.hypot(u.x-a.x,u.y-a.y)<o.r){
     if(o.allyHeal)heal(u,o.allyHeal,a.src);
-    if(o.allyBuff)buffU(u,o.allyBuff.m,o.allyBuff.t);
+    if(o.allyBuff)buffU(u,o.allyBuff.m,o.allyBuff.t,'zone'); // 範囲の中にいる間は更新するだけ（重ねない）
     if(o.allyShield)shieldU(u,o.allyShield,o.allyShieldT||2,a.src);
   }
   if(!a.fired){ring(a.x,a.y,o.color||'#fff',o.r);burst(a.x,a.y,o.color||'#fff',Math.min(26,o.r/8))}
@@ -186,7 +186,7 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
 }
 function onTakedown(h){if(h.flags.frenzy){h.cds.Q=h.cds.W=h.cds.E=0;ring(h.x,h.y,'#ff6ad5',70)}}
 function pushFeed(a,at,b,bt,verb){S.feed.push({a,at,b,bt,verb,t:S.gameT});if(S.feed.length>6)S.feed.shift()}
-function clearStatus(t){t.shield=0;t.buffs=[];t.dash=null;t.target=null;t.moveTo=null;t.mark=null;t.markT=0;t.burn=null;t.dot=null;t.woundT=0;t.chillT=0;t.stasisT=0;t.blade=false;t.auras=[];t.channelT=0;t.guard=null;t.forced=null;t.fearT=t.charmT=0;t.marks={};t.encore=false;t.powMul=1;if(t.cage){t.cage.t=0;t.cage=null}}
+function clearStatus(t){t.shield=0;t.buffs=[];t.dash=null;t.target=null;t.moveTo=null;t.mark=null;t.markT=0;t.burn=null;t.dot=null;t.woundT=0;t.chillT=0;t.stasisT=0;t.blade=false;t.auras=[];t.channelT=0;t.guard=null;t.forced=null;t.fearT=t.charmT=0;t.marks={};t.encore=false;if(t.cage){t.cage.t=0;t.cage=null}}
 function kill(t,src){
   if(t.dead)return;
   if(t.kind==='hero'&&t.flags.phoenix&&(t.augT.phoenix||0)<=S.gameT){t.augT.phoenix=S.gameT+150;t.burn=null;t.hp=t.maxHp*.5;burst(t.x,t.y,'#ff8a3d',40);ring(t.x,t.y,'#ffb347',120);addText(t.x,t.y-50,'不死鳥！','#ffb347',20);return}
@@ -285,16 +285,21 @@ export function castAbility(h,k,x,y){
   const cost=costOf(h,k),hpCost=hpCostOf(h,k);
   if(h.mp<cost){if(h===S.player)addText(h.x,h.y-60,'マナが足りません','#7fb2ff',14);return false}
   if(hpCost&&h.hp<=hpCost){if(h===S.player)addText(h.x,h.y-60,'体力が足りません','#ff9d9d',14);return false}
-  const boost=h.encore&&(k==='Q'||k==='W');
-  if(boost)h.powMul=1.5;
+  const boost=h.encore&&(k==='Q'||k==='W'),n0=S.projs.length,a0=S.aoes.length,d0=S.deploys.length;
   const r=ab.cast(h,x,y);
-  h.powMul=1;
   if(r===false)return false; // 対象がいないなど。マナもクールダウンも使わない
-  if(boost)h.encore=false;
+  if(boost){scaleEffects(1.5,n0,a0,d0);h.encore=false}
   h.mp-=cost;h.hp-=hpCost;
   if(has(h,'spellblade'))h.blade=true;
   if(k==='Q'&&h.flags.double)later(.3,()=>{if(!h.dead)ab.cast(h,x,y)});
   h.cds[k]=cdOf(h,k)*(typeof r==='number'?r:1);return true;
+}
+// アンコール：いま出たスキルの弾・範囲・設置物の、ダメージ・回復・シールドを倍にする
+function scaleEffects(m,n0,a0,d0){
+  const scale=(o,keys)=>{const c={...o};for(const k of keys)if(typeof c[k]==='number')c[k]*=m;return c};
+  for(const p of S.projs.slice(n0))if(p.o)p.o=scale(p.o,['dmg','allyHeal']);
+  for(const a of S.aoes.slice(a0))a.o=scale(a.o,['dmg','allyHeal','allyShield']);
+  for(const d of S.deploys.slice(d0)){if(d.dmg)d.dmg*=m;if(d.heal)d.heal*=m}
 }
 export const hpCostOf=(h,k)=>h.def.hpCost?Math.round(h.maxHp*(h.def.ab[k].cost||0)):0;
 export const costOf=(h,k)=>hasMana(h)?Math.round((h.def.ab[k].cost||0)*h.mods.costMul):0;

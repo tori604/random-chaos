@@ -9,9 +9,8 @@ export const AP=h=>h.s.ap*(1+bsum(h,'ap'))*botMul(h);
 // スキルの威力。魔法の英雄は魔力。物理の英雄は攻撃力に、レベルによる補正を足した値
 export function SP(h){
   const d=h.def;
-  const mul=h.powMul||1; // アンコールの間は1.5倍
-  if(d.dmgType==='magic')return AP(h)*mul;
-  return (AD(h)+(d.curve[0]-d.ad+(d.curve[1]-d.adg)*(h.level-1))*botMul(h))*mul;
+  if(d.dmgType==='magic')return AP(h);
+  return AD(h)+(d.curve[0]-d.ad+(d.curve[1]-d.adg)*(h.level-1))*botMul(h);
 }
 export const hasMana=h=>h.def.mp>0;
 // 英雄・ミニオン・砲台（スキルや範囲の対象になるもの）

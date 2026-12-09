@@ -29,7 +29,7 @@ const results = await page.evaluate(async only => {
       // 状態をそろえる
       S.deploys.length = 0; S.cages.length = 0; S.projs.length = 0; S.aoes.length = 0; S.timers.length = 0;
       for (const u of g.units) if (u.kind === 'turret') u.dead = true;
-      for (const h of [p, e, e2, ally]) { h.dead = false; h.flags = {}; h.augs.length = 0; h.items = []; h.buffs = []; h.auras = []; h.marks = {}; h.shield = 0; h.stunT = h.rootT = h.slowT = h.fearT = h.charmT = 0; h.forced = null; h.cage = null; h.guard = null; h.channelT = 0; h.stasisT = 0; h.dash = null; h.burn = null; h.dot = null; h.woundT = 0; h.target = null; h.moveTo = null; h.atkCd = 99; h.level = 18; h.xp = 0; h.encore = false; h.powMul = 1; h.hist = []; }
+      for (const h of [p, e, e2, ally]) { h.dead = false; h.flags = {}; h.augs.length = 0; h.items = []; h.buffs = []; h.auras = []; h.marks = {}; h.shield = 0; h.stunT = h.rootT = h.slowT = h.fearT = h.charmT = 0; h.forced = null; h.cage = null; h.guard = null; h.channelT = 0; h.stasisT = 0; h.dash = null; h.burn = null; h.dot = null; h.woundT = 0; h.target = null; h.moveTo = null; h.atkCd = 99; h.level = 18; h.xp = 0; h.encore = false; h.hist = []; }
       p.def = def; C.computeStats(p, true); C.computeStats(e, true); C.computeStats(e2, true); C.computeStats(ally, true);
       for (const h of [p, e, e2, ally]) { h.hp = h.maxHp = Math.max(h.maxHp, 5000); h.mp = h.maxMp; h.s.hpRegen = 0; h.s.tenacity = 0; }
       p.hp = p.maxHp * .6; ally.hp = ally.maxHp * .6;

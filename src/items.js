@@ -111,5 +111,9 @@ export const BUILDS={
   garou:['swiftboots','trinity','breaker','feast','royal','angel'],
   stella:['mageboots','starstaff','sagehat','voidstaff','hourglass','hellbook'],
   block:['ironboots','sunmail','thornmail','spiritcloak','bulwark','locket'],
+  ciel:['sageboots','censer','starstaff','locket','voidstaff','hourglass'],
+  zephyr:['berserkboots','stormbow','royal','breaker','bloodlord','twinblade'],
+  momiji:['mageboots','starstaff','sagehat','voidstaff','hourglass','hellbook'],
+  claus:['ironboots','trinity','feast','spiritcloak','thornmail','angel'],
   elvira:['steadyboots','trinity','feast','spiritcloak','angel','bulwark'],
 };
