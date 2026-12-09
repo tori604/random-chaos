@@ -48,7 +48,7 @@ function makeHero(u){
   fx.root.rotation.x=fx.mark.rotation.x=Math.PI/2;
   for(let i=0;i<3;i++){const a=i*2.094;mesh(GEO.octa,mat('#ffe066',.8),5,5,5,Math.cos(a)*17,0,Math.sin(a)*17,fx.stun)}
   fx.stun.position.y=80;root.add(fx.stun);
-  // 燃えている炎と、ゴーストの残像
+  // 燃えている炎と、疾駆の残像
   for(let i=0;i<5;i++){const a=i*1.257;mesh(GEO.cone,flat(i%2?'#ffd24a':'#ff6a2b',.85,true),7,24,7,Math.cos(a)*19,14,Math.sin(a)*19,fx.burn)}
   for(let i=1;i<=3;i++)mesh(GEO.taper,flat('#9fd8ff',.3-i*.07,true),15,36,15,-i*17,23,0,fx.ghost);
   root.add(fx.burn);body.add(fx.ghost);

@@ -38,7 +38,7 @@ function renderSpells(){
     row.innerHTML=`<kbd>${key}</kbd>`+SPELL_IDS.map(id=>`<button type="button" data-id="${id}" class="${mySpells[i]===id?'on':''}" aria-pressed="${mySpells[i]===id}" title="${SPELLS[id].desc(preview())}（CD ${SPELLS[id].cd}秒）"><canvas width="44" height="44"></canvas><span>${SPELLS[id].name}</span></button>`).join('');
     for(const b of row.querySelectorAll('button'))drawSpellIcon(b.firstChild.getContext('2d'),b.dataset.id,22,22,18);
   }
-  document.getElementById('spellDesc').innerHTML=['D','F'].map((key,i)=>{const sp=SPELLS[mySpells[i]];return `<div><b>${key} ${sp.name}</b>（CD ${sp.cd}秒）　${sp.desc(preview())}</div>`}).join('');
+  document.getElementById('spellDesc').innerHTML=['D','F'].map((key,i)=>{const sp=SPELLS[mySpells[i]];return `<div><b>${key} ${sp.name}</b>${sp.kana?`<small>（${sp.kana}）</small>`:''}（CD ${sp.cd}秒）　${sp.desc(preview())}</div>`}).join('');
 }
 // もう片方で使っているスペルを選んだら、入れ替える
 function chooseSpell(slot,id){

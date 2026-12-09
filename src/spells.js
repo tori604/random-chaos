@@ -7,20 +7,20 @@ import { shot, dash, heal, buffU, burst, ring, addText, clampPos } from './comba
 export const IGNITE={range:600,aim:220,duration:5,ticks:10,total:h=>70+20*h.level,healCut:.4};
 
 export const SPELLS={
-  flash:{name:'フラッシュ',color:'#ffe98a',cd:60,
+  flash:{name:'瞬歩',kana:'しゅんぽ',color:'#ffe98a',cd:60,
     desc:()=>'マウス方向へ最大420の距離を瞬時に移動する。',
     cast(h,x,y){
       const p=clampRange(h,x,y,420);
       burst(h.x,h.y,'#ffe98a',14);h.x=p.x;h.y=p.y;clampPos(h);burst(h.x,h.y,'#ffe98a',14);
       return true;
     }},
-  ghost:{name:'ゴースト',color:'#9fd8ff',cd:60,
+  ghost:{name:'疾駆',kana:'しっく',color:'#9fd8ff',cd:60,
     desc:()=>'10秒間、移動速度が30%上がる。',
     cast(h){buffU(h,{ms:.3,ghost:1},10);ring(h.x,h.y,'#9fd8ff',70);return true}},
-  heal:{name:'ヒール',color:'#7dffb0',cd:60,
+  heal:{name:'治癒',kana:'ちゆ',color:'#7dffb0',cd:60,
     desc:h=>`自分の最大体力の15%（${Math.round(h.maxHp*.15)}）を回復する。`,
     cast(h){heal(h,h.maxHp*.15);burst(h.x,h.y,'#7dffb0',20);ring(h.x,h.y,'#7dffb0',70);return true}},
-  ignite:{name:'イグナイト',color:'#ff8a3d',cd:60,
+  ignite:{name:'焼印',kana:'やきいん',color:'#ff8a3d',cd:60,
     desc:h=>`指した敵英雄（射程${IGNITE.range}）を燃やし、${IGNITE.duration}秒かけて計${IGNITE.total(h)}の確定ダメージ。燃えている間、回復量を40%減らす。`,
     cast(h,x,y){
       // 指した場所にいちばん近い、射程内の敵英雄を選ぶ

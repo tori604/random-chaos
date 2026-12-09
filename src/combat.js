@@ -32,7 +32,7 @@ export function mkCore(team,x){return mkUnit({kind:'core',team,x,y:MIDY,r:62,max
 function applySlow(u,a,d){if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
 export function shieldU(u,a,d){u.shield+=a;u.shieldT=Math.max(u.shieldT,d)}
 export function buffU(u,m,t){u.buffs.push({m,t})}
-// 回復はすべてここを通す（イグナイトの回復阻害をまとめてかけるため）
+// 回復はすべてここを通す（焼印の回復阻害をまとめてかけるため）
 export function heal(u,a){if(u.dead)return;if(u.burn)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
 export function addText(x,y,txt,color,size){S.texts.push({x,y,txt:String(txt),color,life:1,size:size||15})}
 export function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=rnd(60,260);S.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.3,.7),max:.7,color,size:rnd(2,5)})}}

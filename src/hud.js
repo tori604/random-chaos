@@ -71,7 +71,7 @@ export function drawHUD(){
   // ツールチップ
   S.hover=S.hudSlots.find(r=>mouse.x>=r.x&&mouse.x<=r.x+r.w&&mouse.y>=r.y&&mouse.y<=r.y+r.h);
   if(S.hover){const k=S.hover.k;let name,desc,cd;
-    if(k==='D'||k==='F'){const sp=spellOf(h,k);name=sp.name;desc=sp.desc(h);cd=sp.cd}
+    if(k==='D'||k==='F'){const sp=spellOf(h,k);name=sp.kana?`${sp.name}（${sp.kana}）`:sp.name;desc=sp.desc(h);cd=sp.cd}
     else{const ab=h.def.ab[k];name=ab.name;desc=ab.desc;cd=cdOf(h,k).toFixed(1)}
     ctx.font='13px "Zen Kaku Gothic New",sans-serif';const tw=280,lines=wrap(desc,tw-24),th=46+lines.length*18,tx=clamp(S.hover.x-tw/2+S.hover.w/2,8,CW-tw-8),ty=S.hover.y-th-10;
     rr(tx,ty,tw,th,8);ctx.fillStyle='rgba(8,12,26,.96)';ctx.fill();ctx.strokeStyle='#f3d27e';ctx.stroke();
