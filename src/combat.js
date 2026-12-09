@@ -52,7 +52,7 @@ function mkMinion(team,type,x,y){
   const hp=m.hp*sc;
   return mkUnit({kind:'minion',type,team,x:x??(team?W-760:760),y:y??MIDY+rnd(-70,70),laneY:MIDY+rnd(-90,90),r:m.r,maxHp:hp,hp,dmg:m.dmg*sc,range:m.range,as:m.as,ms:305,armor:m.armor,aiT:0});
 }
-export function mkTower(team,x,tier){return mkUnit({kind:'tower',team,x,y:MIDY,r:38,maxHp:TUNE.towerHp,hp:TUNE.towerHp,armor:TUNE.towerArmor,mr:TUNE.towerArmor,range:420,plates:0,tier,aggroT:0})}
+export function mkTower(team,x,tier){return mkUnit({kind:'tower',team,x,y:MIDY,r:38,maxHp:TUNE.towerHp,hp:TUNE.towerHp,armor:TUNE.towerArmor,mr:TUNE.towerArmor,range:TUNE.towerRange,plates:0,tier,aggroT:0})}
 export function mkCore(team,x){return mkUnit({kind:'core',team,x,y:MIDY,r:62,maxHp:TUNE.coreHp,hp:TUNE.coreHp,armor:TUNE.coreArmor,mr:TUNE.coreArmor})}
 /* ---------- 効果 ---------- */
 // 行動妨害はここを通す（行動妨害耐性で時間が短くなる）
