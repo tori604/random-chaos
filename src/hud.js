@@ -109,7 +109,7 @@ export function drawHUD(){
     ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 15px "Zen Kaku Gothic New",sans-serif';ctx.fillText(`${name}`,tx+12,ty+18);
     ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.textAlign='right';ctx.fillText(cd===null?'':(cost?`マナ ${cost}　`:'')+`CD ${cd}秒`,tx+tw-12,ty+18);
     ctx.textAlign='left';ctx.fillStyle='#d6def3';ctx.font='13px "Zen Kaku Gothic New",sans-serif';lines.forEach((l,i)=>ctx.fillText(l,tx+12,ty+42+i*18))}
-  if(S.amode){ctx.fillStyle='#ffb37d';ctx.font='700 13px sans-serif';ctx.textAlign='center';ctx.fillText('攻撃移動：左クリックで地点を指定（右クリックで取り消し）',CW/2,py-14)}
+  if(S.amode){ctx.fillStyle='#ffb37d';ctx.font='700 13px sans-serif';ctx.textAlign='center';ctx.fillText('攻撃移動：左クリックで地点を指定（右クリックで通常の移動に戻る）',CW/2,py-14)}
   // 死亡
   if(h.dead&&!S.over){ctx.fillStyle='rgba(20,22,30,.45)';ctx.fillRect(0,0,CW,CH);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='800 30px "Shippori Mincho",serif';ctx.fillText(`復活まで ${Math.ceil(h.respawnT)} 秒`,CW/2,CH*.38)}
   if(S.paused&&!S.augOpen){ctx.fillStyle='rgba(6,10,22,.6)';ctx.fillRect(0,0,CW,CH);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='800 34px "Shippori Mincho",serif';ctx.fillText('一時停止中',CW/2,CH/2-10);ctx.font='15px sans-serif';ctx.fillStyle='#a9b8dc';ctx.fillText('Esc で再開',CW/2,CH/2+26)}

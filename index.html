@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>霧氷の橋 ランダム・カオス</title>
 <link rel="icon" href="data:,">
-<meta name="claude:search" content="ブラウザで遊べる5対5の一本道レーン対戦ゲーム。ランダムに配られた英雄を操作し、左クリック移動とQWERスキル、選べるサブスペルでボットと戦い、レベル3・7・11・15でオーグメントを選んで強化しながら敵のコアを壊す。雪の橋を舞台にしたMOBA風のランダムミッド・カオスモード。">
+<meta name="claude:search" content="ブラウザで遊べる5対5の一本道レーン対戦ゲーム。ランダムに配られた英雄を操作し、右クリック移動とQWERスキル、選べるサブスペルでボットと戦い、レベル3・7・11・15でオーグメントを選んで強化しながら敵のコアを壊す。雪の橋を舞台にしたMOBA風のランダムミッド・カオスモード。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 </head><body>
 <canvas id="gl"></canvas>
@@ -23,7 +23,7 @@
       <button data-d="0">やさしい</button><button data-d="1" class="on">ふつう</button><button data-d="2">つよい</button></div>
     <div class="row"><button id="reroll">引き直す（残り2）</button><button class="main" id="go">出陣する</button></div>
   </div>
-  <div class="keys"><kbd>左クリック</kbd> 地面で移動（押しっぱなしで追従）・敵で攻撃　<kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> スキル（マウス方向へ発動、Rはレベル6から）　<kbd>D</kbd><kbd>F</kbd> サブスペル（雪玉は命中後もう一度押すと飛びつく）　<kbd>A</kbd>＋左クリック 攻撃移動（途中の敵と戦いながら進む。右クリックで取り消し）　<kbd>P</kbd> ショップ（泉の中か死亡中に購入）　<kbd>1</kbd>〜<kbd>6</kbd> アイテム使用　<kbd>S</kbd> 停止　<kbd>Tab</kbd> スコア　<kbd>Esc</kbd> 一時停止</div>
+  <div class="keys"><kbd>右クリック</kbd> 地面で移動（押しっぱなしで追従）・敵で攻撃　<kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> スキル（マウス方向へ発動、Rはレベル6から）　<kbd>D</kbd><kbd>F</kbd> サブスペル（雪玉は命中後もう一度押すと飛びつく）　<kbd>A</kbd>＋左クリック 攻撃移動（途中の敵と戦いながら進む。右クリックかEscで取り消し）　<kbd>P</kbd> ショップ（泉の中か死亡中に購入）　<kbd>1</kbd>〜<kbd>6</kbd> アイテム使用　<kbd>S</kbd> 停止　<kbd>Tab</kbd> スコア　<kbd>Esc</kbd> 一時停止</div>
 </div></div>
 
 <div class="ov hidden" id="aug"><div class="panel" style="max-width:860px">

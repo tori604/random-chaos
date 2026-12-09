@@ -31,14 +31,16 @@ function attackMove(){
 }
 /* ---------- 入力 ---------- */
 export function initInput(){
-cv.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousemove',e=>{if(!(e.buttons&1))mouse.down=false;mouse.x=e.clientX;mouse.y=e.clientY;if(S.running&&S.player)updateMouse()});
+// 開始画面やショップの上でも、ブラウザの右クリックメニューは出さない
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousemove',e=>{if(!(e.buttons&2))mouse.down=false;mouse.x=e.clientX;mouse.y=e.clientY;if(S.running&&S.player)updateMouse()});
 cv.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(S.running&&S.player)updateMouse();
-  if(e.button===2){S.amode=false;return}
-  if(e.button!==0||overHUD(mouse.x,mouse.y))return;
+  if(overHUD(mouse.x,mouse.y))return;
   e.preventDefault();
-  if(S.amode){S.amode=false;attackMove()}else{mouse.down=true;clickOrder()}});
-addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false});
+  // 右クリックで移動・攻撃。左クリックは、攻撃移動（A）の地点指定だけに使う
+  if(e.button===2){S.amode=false;mouse.down=true;clickOrder()}
+  else if(e.button===0&&S.amode){S.amode=false;attackMove()}});
+addEventListener('mouseup',e=>{if(e.button===2)mouse.down=false});
 addEventListener('keydown',e=>{
   if(!S.running)return;
   if(e.code==='Tab'){e.preventDefault();S.showScore=true;return}
