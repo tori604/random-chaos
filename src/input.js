@@ -1,0 +1,52 @@
+import { cv } from './render/canvas.js';
+import { updateMouse } from './render/scene.js';
+import { dist, S, mouse } from './state.js';
+import { rad, attackRange, isStruct, isProtected, nearestEnemy } from './util.js';
+import { act, castAbility } from './combat.js';
+
+/* ---------- プレイヤー操作 ---------- */
+export function playerCtl(h,dt){
+  if(mouse.down&&h.order==='move'&&!h.target&&!overHUD(mouse.x,mouse.y))h.moveTo={x:mouse.wx,y:mouse.wy};
+  if(h.target&&h.autoAcq&&dist(h,h.target)>attackRange(h)+rad(h.target)+140)h.target=null;
+  // 立ち止まっているときと攻撃移動中は、射程内の敵を自動で狙う（攻撃移動の行き先は残す）
+  if(h.order==='amove'&&!h.moveTo&&!h.target)h.order=null;
+  if(!h.target&&(!h.moveTo||h.order==='amove')){const t=nearestEnemy(h,attackRange(h)+40,true);if(t){h.target=t;h.autoAcq=true}}
+  act(h,dt);
+}
+function clickFx(x,y,c){S.parts.push({ring:1,x,y,r0:22,r1:4,life:.3,max:.3,color:c})}
+function overHUD(x,y){return S.hudRects.some(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)}
+function canOrder(){return !!S.player&&!S.player.dead&&S.running&&!S.paused&&!S.augOpen&&!S.over}
+function clickOrder(){
+  if(!canOrder())return;
+  const t=mouse.hover;
+  if(t){S.player.target=t;S.player.autoAcq=false;S.player.moveTo=null;S.player.order='attack';clickFx(t.x,t.y,'#ff5a5a')}
+  else{S.player.target=null;S.player.moveTo={x:mouse.wx,y:mouse.wy};S.player.order='move';clickFx(mouse.wx,mouse.wy,'#7dffb0')}
+}
+function attackMove(){
+  if(!canOrder())return;
+  let b=null,bd=380;for(const u of S.units){if(u.dead||u.team===S.player.team||(isStruct(u)&&isProtected(u)))continue;const d=Math.hypot(u.x-mouse.wx,u.y-mouse.wy);if(d<bd){bd=d;b=u}}
+  if(b){S.player.target=b;S.player.autoAcq=false;S.player.moveTo=null;S.player.order='attack';clickFx(b.x,b.y,'#ff5a5a')}else{S.player.target=null;S.player.moveTo={x:mouse.wx,y:mouse.wy};S.player.order='amove';clickFx(mouse.wx,mouse.wy,'#ffb37d')}
+}
+/* ---------- 入力 ---------- */
+export function initInput(){
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousemove',e=>{if(!(e.buttons&1))mouse.down=false;mouse.x=e.clientX;mouse.y=e.clientY;if(S.running&&S.player)updateMouse()});
+cv.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(S.running&&S.player)updateMouse();
+  if(e.button===2){S.amode=false;return}
+  if(e.button!==0||overHUD(mouse.x,mouse.y))return;
+  e.preventDefault();
+  if(S.amode){S.amode=false;attackMove()}else{mouse.down=true;clickOrder()}});
+addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false});
+addEventListener('keydown',e=>{
+  if(!S.running)return;
+  if(e.code==='Tab'){e.preventDefault();S.showScore=true;return}
+  if(e.code==='Escape'){if(S.amode){S.amode=false;return}if(!S.augOpen&&!S.over)S.paused=!S.paused;return}
+  if(S.paused||S.augOpen||S.over||!S.player)return;
+  const map={KeyQ:'Q',KeyW:'W',KeyE:'E',KeyR:'R',KeyD:'D',KeyF:'F'};
+  if(map[e.code]){e.preventDefault();castAbility(S.player,map[e.code],mouse.wx,mouse.wy)}
+  else if(e.code==='KeyS'){S.amode=false;mouse.down=false;S.player.target=null;S.player.moveTo=null;S.player.order=null}
+  else if(e.code==='KeyA'){S.amode=true}
+});
+addEventListener('keyup',e=>{if(e.code==='Tab')S.showScore=false});
+addEventListener('blur',()=>{mouse.down=false;S.showScore=false;S.amode=false});
+}

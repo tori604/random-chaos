@@ -1,0 +1,45 @@
+/* VOICE: 熱いけれど上品な対戦ゲーム / IDEA: 霧の谷に架かる雪の石橋 / PICTURE: 全画面キャンバスの橋と英雄 / COLOUR: 夜の藍・雪の白・青赤の陣営色・金のアクセント / TYPE: Zen Kaku Gothic New + Shippori Mincho(タイトル) / LAYOUT: 全画面ゲーム、下部HUD、オーバーレイで選択 */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#070b18;overflow:hidden;font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#e8eefc;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:fixed;top:0;left:0}
+#gl{width:100%;height:100%}
+.ov{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(30,50,95,.78),rgba(4,7,16,.92));z-index:10;overflow:auto;padding:20px}
+.hidden{display:none!important}
+.panel{background:linear-gradient(180deg,#17213b,#0e1528);border:1px solid #3b4d7c;border-radius:16px;padding:28px 32px;max-width:940px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+h1{font-family:"Shippori Mincho",serif;margin:0;font-size:clamp(30px,5vw,48px);line-height:1.1;letter-spacing:.06em;background:linear-gradient(90deg,#bfe4ff,#fff,#f3d27e);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-family:"Shippori Mincho",serif;margin:0 0 14px;font-size:26px;text-align:center;color:#f3d27e}
+.sub{color:#a9b8dc;margin:8px 0 20px;font-size:15px;line-height:1.7}
+button{font:inherit;font-size:16px;min-height:44px;padding:10px 22px;border-radius:10px;border:1px solid #5a6fa8;background:#1d2a4c;color:#e8eefc;cursor:pointer}
+button:hover{background:#28396a}
+button:focus-visible{outline:2px solid #f3d27e;outline-offset:2px}
+button.main{background:linear-gradient(180deg,#e9c46a,#b8892f);color:#1a1205;border-color:#f3d27e;font-weight:700}
+button.main:hover{filter:brightness(1.08)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;background:#0b1222;border:1px solid #2d3d66;border-radius:14px;padding:18px;margin-bottom:18px}
+.port{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:56px;font-family:"Shippori Mincho",serif;font-weight:800;color:#0b1020;box-shadow:inset 0 -10px 20px rgba(0,0,0,.35),0 0 0 4px #4aa3ff}
+.hn{font-size:26px;font-weight:700}.ht{color:#f3d27e;font-size:14px}
+.abl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.ab{background:#131c34;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5;color:#c4d0ee}
+.ab b{color:#fff}.ab kbd{display:inline-block;min-width:20px;text-align:center;background:#f3d27e;color:#1a1205;border-radius:4px;margin-right:6px;font-weight:700;font-family:inherit}
+.keys{font-size:13px;color:#93a3c9;line-height:1.8;margin-top:16px;border-top:1px solid #26365e;padding-top:12px}
+.keys kbd{background:#24345e;border-radius:4px;padding:1px 6px;color:#fff;font-family:inherit}
+.seg button{min-width:96px}.seg button.on{background:#3a5296;border-color:#9fc0ff}
+.spells{margin-bottom:18px}.spells .st{color:#f3d27e;font-size:14px;margin-bottom:8px}
+.spells .row{gap:8px;margin-bottom:8px}.spells .row>kbd{background:#f3d27e;color:#1a1205;border-radius:4px;font-weight:700;font-family:inherit;width:24px;text-align:center}
+.spells button{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;min-width:0}.spells canvas{position:static;width:28px;height:28px}
+.spells .sd{color:#c4d0ee;font-size:13px;line-height:1.7;margin-top:4px}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.port{width:84px;height:84px;font-size:40px}}
+.cards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.card{width:240px;min-height:190px;padding:18px;border-radius:14px;cursor:pointer;border:2px solid;transition:transform .12s,box-shadow .12s;display:flex;flex-direction:column;gap:8px}
+.card:hover,.card:focus-visible{transform:translateY(-6px);box-shadow:0 14px 30px rgba(0,0,0,.5);outline:none}
+.card .t{font-size:12px;letter-spacing:.05em}.card .n{font-size:21px;font-weight:700}.card .d{font-size:14px;line-height:1.6;color:#d6def3}
+.silver{border-color:#b6c2d6;background:linear-gradient(180deg,#2d3446,#191e2a)}.silver .t{color:#cfd8e8}
+.gold{border-color:#e9c46a;background:linear-gradient(180deg,#43361d,#1f190e)}.gold .t{color:#f3d27e}
+.prism{border-color:#d29bff;background:linear-gradient(150deg,#3f2457,#1c2f52,#153b3b)}.prism .t{color:#e2b8ff}
+.res{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 18px}
+.res th,.res td{padding:6px 8px;border-bottom:1px solid #26365e;text-align:left}
+.res td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tb{color:#4aa3ff}.tr{color:#ff6b6b}

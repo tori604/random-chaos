@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+.DS_Store
+Thumbs.db
+# 移行前の版（手元の参照用）
+backup/

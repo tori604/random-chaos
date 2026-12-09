@@ -1,0 +1,45 @@
+// 3Dの上に重ねる2D表示：体力バー、名前、ダメージ数字、降る雪
+import { TCOL, S, cam, flakes } from '../state.js';
+import { isStruct } from '../util.js';
+import { ctx, CW, CH } from './canvas.js';
+import { project, unitHeight } from './scene.js';
+
+function hpBar(u,x,y,w,h,col){
+  ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-1,y-1,w+2,h+2);
+  const tot=Math.max(u.maxHp,u.hp+u.shield);
+  ctx.fillStyle=col;ctx.fillRect(x,y,w*u.hp/tot,h);
+  if(u.shield>0){ctx.fillStyle='#f4f8ff';ctx.fillRect(x+w*u.hp/tot,y,w*u.shield/tot,h)}
+  if(u.kind==='hero'){ctx.fillStyle='rgba(0,0,0,.5)';for(let i=1;i<u.maxHp/250;i++)ctx.fillRect(x+w*i*250/tot,y,1,h)}
+}
+
+export function drawOverlay(){
+  const me=S.player,k=Math.max(.75,Math.min(1.25,cam.sc));
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  // 手前のユニットほど後に描く
+  const order=S.units.filter(u=>!u.dead).sort((a,b)=>a.y-b.y);
+  for(const u of order){
+    if(u.kind==='minion'&&u.hp>=u.maxHp)continue;
+    const p=project(u.x,u.y,unitHeight(u)+8);
+    if(!p||p.x<-100||p.x>CW+100||p.y<-60||p.y>CH+60)continue;
+    const ally=!!me&&u.team===me.team;
+    if(u.kind==='minion'){hpBar(u,p.x-16*k,p.y-4,32*k,4,ally?'#6fb6ff':'#ff7676');continue}
+    if(isStruct(u)){const w=(u.kind==='core'?120:90)*k;hpBar(u,p.x-w/2,p.y-10,w,u.kind==='core'?10:8,ally?'#4aa3ff':'#ff5a5a');continue}
+    const w=76*k,x=p.x-w/2,y=p.y-8;
+    hpBar(u,x,y,w,8,u===me?'#6be37a':ally?'#4aa3ff':'#ff5a5a');
+    // 英雄の一文字とレベル
+    ctx.beginPath();ctx.arc(x-14,y+2,11,0,7);ctx.fillStyle=u.def.color;ctx.fill();ctx.strokeStyle=TCOL[u.team];ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#10162a';ctx.font='800 13px "Shippori Mincho",serif';ctx.fillText(u.def.glyph,x-14,y+3);
+    ctx.fillStyle='#10162a';ctx.fillRect(x+w+3,y-2,16,12);ctx.fillStyle='#f3d27e';ctx.font='700 10px sans-serif';ctx.fillText(u.level,x+w+11,y+4);
+    ctx.font='700 12px "Zen Kaku Gothic New",sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(u.name,p.x,y-10);ctx.fillStyle='#fff';ctx.fillText(u.name,p.x,y-10);
+  }
+  for(const t of S.texts){
+    const p=project(t.x,t.y,55);
+    if(!p)continue;
+    ctx.globalAlpha=Math.max(0,Math.min(1,t.life*2));ctx.font=`800 ${t.size}px "Zen Kaku Gothic New",sans-serif`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';
+    ctx.strokeText(t.txt,p.x,p.y);ctx.fillStyle=t.color;ctx.fillText(t.txt,p.x,p.y);
+  }
+  ctx.globalAlpha=1;
+  // 雪
+  ctx.fillStyle='rgba(235,245,255,.7)';
+  for(const f of flakes){f.y+=f.v/CH*.016;f.x+=Math.sin(S.gameT+f.s*9)*.0004;if(f.y>1)f.y=0;ctx.beginPath();ctx.arc(((f.x-cam.x*.00003*f.s)%1+1)%1*CW,f.y*CH,f.s,0,7);ctx.fill()}
+}

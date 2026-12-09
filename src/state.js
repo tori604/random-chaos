@@ -1,0 +1,20 @@
+// 定数と、モジュール間で共有する状態
+export const W=5000,LT=140,LB=660,MIDY=400;
+export const TCOL=['#4aa3ff','#ff5a5a'],TNAME=['青','赤'];
+export const DIFF=[{think:.32,acc:.45,dmg:.8},{think:.18,acc:.75,dmg:1},{think:.1,acc:.95,dmg:1.15}];
+
+export const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
+export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+export const pick=a=>a[Math.floor(Math.random()*a.length)];
+export const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// 試合中に差し替わる値は、すべて S の中に置く
+export const S={
+  units:[],HER:[],projs:[],aoes:[],parts:[],texts:[],timers:[],relics:[],feed:[],
+  player:null,gameT:0,running:false,paused:false,over:false,score:[0,0],nextWave:4,uid:0,
+  pendingAug:0,augOpen:false,augRerolls:3,diff:1,amode:false,showScore:false,
+  hudSlots:[],hudRects:[],hover:null,
+};
+export const cam={x:600,y:MIDY,sc:1};
+export const mouse={x:0,y:0,wx:0,wy:0,down:false};
+export const flakes=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:rnd(.6,2.2),v:rnd(10,35)}));

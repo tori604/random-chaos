@@ -1,0 +1,107 @@
+import { LT, LB, MIDY, rnd, clamp, dist, S, DIFF } from './state.js';
+import { rad, P, attackRange, isStruct, fountainX, isProtected, nearestEnemy } from './util.js';
+import { act, castAbility } from './combat.js';
+import { spellKey, IGNITE } from './spells.js';
+
+/* ---------- ボットAI ---------- */
+function enemyTowerAt(team,x,y,pad){for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team!==team&&Math.hypot(tw.x-x,tw.y-y)<tw.range+(pad||0))return tw;return null}
+function towerCovered(tw){return S.units.some(m=>m.kind==='minion'&&!m.dead&&m.team!==tw.team&&dist(m,tw)<tw.range)}
+export function botCtl(h,dt){h.aiT-=dt;if(h.aiT<=0){h.aiT=DIFF[S.diff].think+Math.random()*.08;botThink(h)}act(h,dt)}
+function aimAt(h,t,speed){const d=dist(h,t),k=speed?d/speed:0,acc=DIFF[S.diff].acc;return{x:t.x+t.vx*k*acc+rnd(-30,30)*(1-acc),y:t.y+t.vy*k*acc+rnd(-30,30)*(1-acc)}}
+function botThink(h){
+  const dir=h.team?-1:1,hpP=h.hp/h.maxHp,myR=attackRange(h);
+  let near=null,nd=1e9;for(const e of S.HER){if(e.dead||e.team===h.team)continue;const d=dist(h,e);if(d<nd){nd=d;near=e}}
+  if(hpP<.25)h.retreat=true;if(hpP>.85)h.retreat=false;
+  if(botSpells(h,near,nd))return;
+  if(h.retreat){
+    botAbilities(h,near,nd,true);
+    h.target=null;h.moveTo={x:fountainX(h.team)+dir*90,y:MIDY+h.laneOff*.3};return;
+  }
+  // 塔の下で殴られていたら下がる
+  const twHere=enemyTowerAt(h.team,h.x,h.y,rad(h));
+  if(twHere&&(twHere.target===h||!towerCovered(twHere))&&!(near&&near.hp/near.maxHp<.2)){h.target=null;h.moveTo={x:twHere.x-dir*(twHere.range+80),y:h.y};botAbilities(h,near,nd,true);return}
+  let tgt=null;
+  if(near&&nd<760){
+    const allyN=S.HER.filter(a=>a.team===h.team&&!a.dead&&dist(a,near)<800).length,enN=S.HER.filter(e=>e.team!==h.team&&!e.dead&&dist(e,near)<800).length;
+    const tw=enemyTowerAt(h.team,near.x,near.y,40);
+    if((!tw||near.hp/near.maxHp<.2)&&(hpP>.4||near.hp/near.maxHp<hpP)&&allyN+1>=enN)tgt=near;
+  }
+  if(botAbilities(h,tgt||near,nd,false))return;
+  if(tgt){
+    h.target=tgt;h.moveTo=null;
+    if(myR>300&&nd<myR*.55&&h.atkCd>.12){const a=Math.atan2(h.y-tgt.y,h.x-tgt.x);h.target=null;h.moveTo={x:h.x+Math.cos(a)*130,y:h.y+Math.sin(a)*130}}
+    return;
+  }
+  // レーン戦
+  let front=null;for(const m of S.units)if(m.kind==='minion'&&!m.dead&&m.team===h.team&&(!front||(m.x-front.x)*dir>0))front=m;
+  let anchorX;
+  if(front)anchorX=front.x-dir*(myR>300?230:110);
+  else{const tws=S.units.filter(t=>t.kind==='tower'&&!t.dead&&t.team===h.team).sort((a,b)=>(b.x-a.x)*dir);anchorX=tws.length?tws[0].x-dir*40:fountainX(h.team)+dir*500}
+  let best=null,bd=myR+320;
+  for(const u of S.units){
+    if(u.dead||u.team===h.team||u.kind==='hero')continue;
+    if(isStruct(u)&&(isProtected(u)||!towerCovered(u)&&u.kind==='tower'))continue;
+    const tw=enemyTowerAt(h.team,u.x,u.y,0);if(tw&&!towerCovered(tw)&&u!==tw)continue;
+    let d=dist(h,u)-rad(u);if(u.kind==='minion'&&u.hp<P(h)*h.def.atk*1.2)d-=120;
+    if(d<bd){bd=d;best=u}
+  }
+  if(best){h.target=best;h.moveTo=null}
+  else{h.target=null;h.moveTo={x:anchorX,y:clamp(MIDY+h.laneOff,LT+40,LB-40)}}
+}
+// サブスペルの使いどころ。移動した（そのまま次の判断を待つ）ときだけ true
+function botSpells(h,e,nd){
+  if(!e||h.dead)return false;
+  const hpP=h.hp/h.maxHp,eP=e.hp/e.maxHp,myR=attackRange(h);
+  const quick=Math.random()<.4+DIFF[S.diff].acc*.6; // 弱いボットは反応が鈍い
+  const ready=id=>{const k=spellKey(h,id);return k&&h.cds[k]<=0&&quick?k:null};
+  let k;
+  // 守り
+  if((k=ready('heal'))&&hpP<.4&&nd<800)castAbility(h,k,h.x,h.y);
+  if((k=ready('ghost'))){
+    const flee=h.retreat&&nd<600;
+    const chase=!h.retreat&&hpP>.5&&eP<.4&&nd>300&&nd<800&&!enemyTowerAt(h.team,e.x,e.y,0);
+    if(flee||chase)castAbility(h,k,h.x,h.y);
+  }
+  // とどめ・回復潰し
+  if((k=ready('ignite'))&&!e.burn&&nd<IGNITE.range&&(e.hp<IGNITE.total(h)*1.5||eP<.45&&hpP>.3))castAbility(h,k,e.x,e.y);
+  if((k=ready('flash'))){
+    if(h.retreat&&nd<350&&hpP<.3)return castAbility(h,k,fountainX(h.team),h.y);
+    // 逃げる相手に届かないときだけ詰める
+    if(!h.retreat&&hpP>.45&&eP<.2&&nd>myR+60&&nd<myR+420&&!enemyTowerAt(h.team,e.x,e.y,0))return castAbility(h,k,e.x,e.y);
+  }
+  const sk=spellKey(h,'snowball');
+  if(sk&&!h.retreat){
+    if(h.markT>0){
+      const m=h.mark;
+      if(m&&m.kind==='hero'&&hpP>.55&&m.hp/m.maxHp<.5&&!enemyTowerAt(h.team,m.x,m.y,0))return castAbility(h,sk,0,0);
+    }else if(nd<1100&&hpP>.6&&h.cds[sk]<=0&&Math.random()<.25){
+      const p=aimAt(h,e,1300);castAbility(h,sk,p.x,p.y);
+    }
+  }
+  return false;
+}
+function botAbilities(h,t,nd,defensive){
+  const hpP=h.hp/h.maxHp;
+  for(const k of ['R','Q','W','E']){
+    const ab=h.def.ab[k];if(h.cds[k]>0||(k==='R'&&h.level<6))continue;
+    const ai=ab.ai;let fire=null;
+    switch(ai.type){
+      case 'shot':case 'aoe':
+        if(t&&!t.dead&&nd<ai.range&&(!defensive||k!=='R')){if(k==='R'&&!ai.ult&&t.hp/t.maxHp>.8&&Math.random()<.6)break;if(ai.ult&&t.hp/t.maxHp>.6)break;fire=aimAt(h,t,ai.speed)}
+        else if(!defensive&&k==='Q'&&Math.random()<.06){const m=nearestEnemy(h,ai.range*.9,false);if(m&&m.kind==='minion')fire={x:m.x,y:m.y}}
+        break;
+      case 'self':
+        if(t&&!t.dead&&nd<ai.range+rad(t))fire={x:t.x,y:t.y};
+        else if(!defensive&&k!=='R'&&S.units.filter(u=>u.kind==='minion'&&!u.dead&&u.team!==h.team&&dist(u,h)<ai.range).length>=3&&Math.random()<.3)fire={x:h.x,y:h.y};
+        break;
+      case 'selfDef':if(t&&nd<520&&hpP<.75)fire={x:h.x,y:h.y};break;
+      case 'dash':if(!defensive&&t&&nd<ai.range&&nd>140&&hpP>.45&&!enemyTowerAt(h.team,t.x,t.y,0))fire={x:t.x,y:t.y};break;
+      case 'escape':if(t&&nd<380&&hpP<.45){const dir=h.team?1:-1;fire={x:h.x+dir*300,y:h.y+rnd(-100,100)}}break;
+      case 'buff':if(!defensive&&t&&nd<ai.range)fire={x:h.x,y:h.y};break;
+      case 'allyBuff':if(t&&nd<700)fire={x:h.x,y:h.y};break;
+      case 'heal':{const low=S.HER.some(a=>a.team===h.team&&!a.dead&&dist(a,h)<ai.range&&a.hp/a.maxHp<(ai.ult?.45:.65));if(low)fire={x:h.x,y:h.y};break}
+    }
+    if(fire&&castAbility(h,k,fire.x,fire.y))return true;
+  }
+  return false;
+}

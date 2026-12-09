@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>霧氷の橋 ランダム・カオス</title>
+<meta name="claude:search" content="ブラウザで遊べる5対5の一本道レーン対戦ゲーム。ランダムに配られた英雄を操作し、左クリック移動とQWERスキル、選べるサブスペルでボットと戦い、レベル3・7・11・15でオーグメントを選んで強化しながら敵のコアを壊す。雪の橋を舞台にしたMOBA風のランダムミッド・カオスモード。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+</head><body>
+<canvas id="gl"></canvas>
+<canvas id="c"></canvas>
+
+<div class="ov" id="start"><div class="panel">
+  <h1>霧氷の橋 ランダム・カオス</h1>
+  <p class="sub">霧の谷に架かる一本道の雪橋で戦う5対5。英雄はランダムに配られ、レベル3・7・11・15でオーグメントを選んで混沌を極めます。敵陣の塔を2本折り、奥のコアを砕いた側の勝利です。</p>
+  <div class="hero" id="heroCard"></div>
+  <div class="spells">
+    <div class="st">サブスペル（2つ選ぶ）</div>
+    <div class="row seg" id="spellD"></div>
+    <div class="row seg" id="spellF"></div>
+    <div class="sd" id="spellDesc"></div>
+  </div>
+  <div class="row" style="justify-content:space-between">
+    <div class="row seg" id="diff"><span style="color:#93a3c9;font-size:14px">ボットの強さ</span>
+      <button data-d="0">やさしい</button><button data-d="1" class="on">ふつう</button><button data-d="2">つよい</button></div>
+    <div class="row"><button id="reroll">引き直す（残り2）</button><button class="main" id="go">出陣する</button></div>
+  </div>
+  <div class="keys"><kbd>左クリック</kbd> 地面で移動（押しっぱなしで追従）・敵で攻撃　<kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> スキル（マウス方向へ発動、Rはレベル6から）　<kbd>D</kbd><kbd>F</kbd> サブスペル（雪玉は命中後もう一度押すと飛びつく）　<kbd>A</kbd>＋左クリック 攻撃移動（途中の敵と戦いながら進む。右クリックで取り消し）　<kbd>S</kbd> 停止　<kbd>Tab</kbd> スコア　<kbd>Esc</kbd> 一時停止</div>
+</div></div>
+
+<div class="ov hidden" id="aug"><div class="panel" style="max-width:860px">
+  <h2 id="augTitle">オーグメントを選択</h2>
+  <div class="cards" id="augCards"></div>
+  <div class="row" style="justify-content:center;margin-top:18px"><button id="augReroll">引き直す</button></div>
+</div></div>
+
+<div class="ov hidden" id="over"><div class="panel" style="max-width:760px">
+  <h2 id="overTitle">勝利</h2>
+  <p class="sub" id="overSub" style="text-align:center"></p>
+  <div style="overflow-x:auto"><table class="res" id="overTable"></table></div>
+  <div class="row" style="justify-content:center"><button class="main" id="again">もう一戦</button></div>
+</div></div>
+<script type="module" src="/src/main.js"></script>
+</body></html>
