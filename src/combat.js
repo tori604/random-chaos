@@ -100,6 +100,7 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
     amt*=1-(t.s?.autoCut||0);
     if(has(t,'bulwark')){amt*=.88;if(crit){const c=src.s.critDmg;amt*=(1+(c-1)*.7)/c}}
   }
+  if(isStruct(t)&&src?.kind==='hero')amt*=TUNE.heroStructDmg;
   // ミニオンなしの英雄は、タワーを削りにくい
   if(t.kind==='tower'&&src?.kind==='hero'&&!towerCovered(t))amt*=1-TUNE.towerGuard;
   let d=amt;

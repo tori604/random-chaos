@@ -1,5 +1,4 @@
 // 売買の規則と、ボットの買い物
-import { S } from './state.js';
 import { fountainX } from './util.js';
 import { ITEMS, BUILDS } from './items.js';
 import { computeStats } from './combat.js';
@@ -88,6 +87,5 @@ export function botShop(h){
     const next=[goal,...missing(goal,h.items.slice())].filter(id=>!buyError(h,id)).sort((a,b)=>ITEMS[b].cost-ITEMS[a].cost)[0];
     if(!next)return;
     buy(h,next);
-    if(next===goal&&h===S.player)return;
   }
 }

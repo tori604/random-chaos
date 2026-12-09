@@ -9,7 +9,8 @@ export const TUNE={
   towerHp:8000,towerArmor:60,coreHp:10000,coreArmor:40,
   towerGuard:.66, // 攻める側のミニオンが射程内にいないとき、英雄がタワーに与えるダメージの軽減率
   towerDmg:200,towerDmgPerMin:16,
-  respawnBase:5,respawnPerLevel:1.1, // 復活までの秒数 = base + レベル × perLevel
+  heroStructDmg:.6, // 英雄がタワー・コアに与えるダメージの倍率（上の軽減はさらに掛かる）
+  respawnBase:4,respawnPerLevel:.9, // 復活までの秒数 = base + レベル × perLevel
 };
 
 export const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
