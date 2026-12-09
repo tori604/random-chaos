@@ -1,4 +1,4 @@
-import { W, LT, LB, MIDY, TCOL, TNAME, rnd, clamp, dist, S } from './state.js';
+import { W, LT, LB, MIDY, TCOL, TNAME, rnd, clamp, dist, S, TUNE } from './state.js';
 import { rad, AD, AP, hasMana, effMS, effAS, attackRange, isStruct, fountainX, isProtected, validTarget, later, nearestEnemy } from './util.js';
 import { grantAug } from './augments.js';
 import { playerCtl } from './input.js';
@@ -52,8 +52,8 @@ function mkMinion(team,type,x,y){
   const hp=m.hp*sc;
   return mkUnit({kind:'minion',type,team,x:x??(team?W-760:760),y:y??MIDY+rnd(-70,70),laneY:MIDY+rnd(-90,90),r:m.r,maxHp:hp,hp,dmg:m.dmg*sc,range:m.range,as:m.as,ms:305,armor:m.armor,aiT:0});
 }
-export function mkTower(team,x,tier){return mkUnit({kind:'tower',team,x,y:MIDY,r:38,maxHp:4600,hp:4600,armor:60,mr:60,range:420,plates:0,tier,aggroT:0})}
-export function mkCore(team,x){return mkUnit({kind:'core',team,x,y:MIDY,r:62,maxHp:6000,hp:6000,armor:40,mr:40})}
+export function mkTower(team,x,tier){return mkUnit({kind:'tower',team,x,y:MIDY,r:38,maxHp:TUNE.towerHp,hp:TUNE.towerHp,armor:TUNE.towerArmor,mr:TUNE.towerArmor,range:420,plates:0,tier,aggroT:0})}
+export function mkCore(team,x){return mkUnit({kind:'core',team,x,y:MIDY,r:62,maxHp:TUNE.coreHp,hp:TUNE.coreHp,armor:TUNE.coreArmor,mr:TUNE.coreArmor})}
 /* ---------- 効果 ---------- */
 // 行動妨害はここを通す（行動妨害耐性で時間が短くなる）
 const ccTime=(u,d)=>d*(1-(u.s?.tenacity||0));
@@ -148,7 +148,7 @@ function kill(t,src){
     for(const h of S.HER)if(h.team!==t.team&&!h.dead&&dist(h,t)<1000)gainXp(h,MINION[t.type].xp);
     minionGold(t,src);
   }else if(t.kind==='hero'){
-    t.d++;t.respawnT=6+t.level*1.4;clearStatus(t);
+    t.d++;t.respawnT=TUNE.respawnBase+t.level*TUNE.respawnPerLevel;clearStatus(t);
     S.score[1-t.team]++;burst(t.x,t.y,t.def.color,30);
     const assists=S.HER.filter(h=>h.team!==t.team&&h!==killer&&t.dmgBy[h.id]&&S.gameT-t.dmgBy[h.id]<10);
     if(killer){killer.k++;gainXp(killer,220+25*t.level);onTakedown(killer)}
@@ -273,7 +273,7 @@ function updTower(tw,dt){
   if(!tw.target){let b=null,bd=1e9;for(const u of S.units)if(u.kind==='minion'&&u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}
     if(!b)for(const u of S.HER)if(u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}tw.target=b}
   if(tw.target&&tw.atkCd<=0){tw.atkCd=.9;const t=tw.target;
-    homing(tw,t,1100,()=>{if(t.kind==='minion')dealDamage(tw,t,t.maxHp*MINION[t.type].towerCut,'auto','true');else dealDamage(tw,t,200+16*S.gameT/60,'auto','phys')},TCOL[tw.team],9)}
+    homing(tw,t,1100,()=>{if(t.kind==='minion')dealDamage(tw,t,t.maxHp*MINION[t.type].towerCut,'auto','true');else dealDamage(tw,t,TUNE.towerDmg+TUNE.towerDmgPerMin*S.gameT/60,'auto','phys')},TCOL[tw.team],9)}
 }
 /* ---------- 物理 ---------- */
 export function clampPos(u){const r=rad(u);u.x=clamp(u.x,30,W-30);u.y=clamp(u.y,LT+r,LB-r)}

@@ -3,6 +3,13 @@ export const W=5000,LT=140,LB=660,MIDY=400;
 export const TCOL=['#4aa3ff','#ff5a5a'],TNAME=['青','赤'];
 export const DIFF=[{think:.32,acc:.45,dmg:.8},{think:.18,acc:.75,dmg:1},{think:.1,acc:.95,dmg:1.15}];
 
+// 試合の長さを決める数値（調整はここで行う）
+export const TUNE={
+  towerHp:14000,towerArmor:60,coreHp:17000,coreArmor:40,
+  towerDmg:200,towerDmgPerMin:16,
+  respawnBase:5,respawnPerLevel:1.1, // 復活までの秒数 = base + レベル × perLevel
+};
+
 export const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const pick=a=>a[Math.floor(Math.random()*a.length)];
