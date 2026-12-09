@@ -27,6 +27,10 @@ const GEAR={
   zephyr(g){mesh(GEO.box,mat('#3a4a5c'),24,5,5,16,34,19,g);mesh(GEO.cyl,mat('#4fd0c0',.5),3,10,3,30,34,19,g).rotation.z=Math.PI/2;mesh(GEO.box,mat('#8a5a3a'),6,12,5,8,28,19,g);mesh(GEO.cone,mat('#2f6f68'),14,14,14,0,62,0,g)},
   momiji(g){mesh(GEO.sphere,mat('#ff8a3d',.9),6,6,6,14,36,18,g);mesh(GEO.cone,mat('#ff8a3d',.9),4,9,4,14,43,18,g);mesh(GEO.box,mat('#f4efe6'),9,13,1,-2,34,-20,g);mesh(GEO.cyl,mat('#1f1a3a'),9,10,9,0,61,0,g)},
   claus(g){mesh(GEO.box,mat('#9aa3b8'),34,3,4,22,32,19,g);mesh(GEO.box,mat('#c0304a'),3,12,3,4,32,19,g);mesh(GEO.torus,mat('#6b7288'),9,9,9,-6,30,-22,g);mesh(GEO.cone,mat('#4a1220'),5,13,5,-3,62,-9,g);mesh(GEO.cone,mat('#4a1220'),5,13,5,-3,62,9,g)},
+  millefi(g){mesh(GEO.cyl,mat('#f4efe6'),1.6,38,1.6,12,24,18,g);mesh(GEO.sphere,mat('#ff6ab8'),8,8,8,12,46,18,g);mesh(GEO.torus,mat('#ffe08a'),7,7,7,12,46,18,g);mesh(GEO.cone,mat('#6a3d8a'),14,18,14,0,63,0,g)},
+  marielle(g){mesh(GEO.cyl,mat('#8a6a3a'),1.8,48,1.8,14,26,19,g);mesh(GEO.box,mat('#e8e0d0'),16,6,10,14,4+2,19,g);mesh(GEO.box,mat('#f4f8ff'),18,3,18,0,58,0,g);mesh(GEO.box,mat('#2b3550'),14,22,16,0,30,0,g)},
+  volt(g){mesh(GEO.box,mat('#4a5578'),10,24,14,-12,36,0,g);mesh(GEO.torus,mat('#5fb0ff',.5),8,8,8,-16,40,0,g).rotation.y=Math.PI/2;mesh(GEO.cyl,mat('#c9d1de'),2.2,34,2.2,12,30,19,g).rotation.z=-.5;mesh(GEO.cyl,mat('#f0a030'),11,7,11,0,59,0,g)},
+  kagerou(g){for(const z of [-20,20]){const f=mesh(GEO.box,mat('#ff8f70'),16,1.5,22,16,34,z,g);f.rotation.x=z>0?.4:-.4}mesh(GEO.sphere,mat('#ffb3d9',.4),5,5,5,-6,62,10,g);mesh(GEO.cone,mat('#4a1f1f'),5,12,5,-3,62,-9,g)},
   elvira(g){mesh(GEO.cyl,mat('#c9a24b'),2.2,70,2.2,14,34,19,g).rotation.z=-.35;mesh(GEO.cone,mat('#fff1c2',.5),6,18,6,28,72,19,g).rotation.z=-.35;mesh(GEO.torus,mat('#f3d27e',.3),10,10,10,0,60,0,g).rotation.x=Math.PI/2},
 };
 

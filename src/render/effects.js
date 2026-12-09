@@ -27,6 +27,7 @@ export function buildEffects(scene){
     const g=new THREE.Group(),c=d.color;
     if(d.type==='doll'){mesh(GEO.cyl,mat('#8a6a3a'),8,16,8,0,9,0,g);mesh(GEO.sphere,mat(c),7,7,7,0,22,0,g);mesh(GEO.box,mat('#d9c08a'),3,10,3,0,12,-9,g)}
     else if(d.type==='tea'){mesh(GEO.cyl,mat('#f4efe6'),9,10,9,0,5,0,g);mesh(GEO.torus,mat('#f4efe6'),5,5,5,9,5,0,g);mesh(GEO.disc,flat(c,.9),8,1,8,0,10.5,0,g);mesh(GEO.sphere,flat('#ffffff',.35,true),5,8,5,0,20,0,g)}
+    else if(d.type==='cake'){const r=d.r;mesh(GEO.cyl,mat('#f4e0c0'),r*.8,24,r*.8,0,12,0,g);mesh(GEO.cyl,mat(c),r*.62,22,r*.62,0,35,0,g);mesh(GEO.cyl,mat('#fff6ec'),r*.42,18,r*.42,0,55,0,g);mesh(GEO.sphere,mat('#e0304a'),14,14,14,0,72,0,g)}
     else if(d.type==='tal'){mesh(GEO.box,mat('#f4efe6'),26,1.5,36,0,1.5,0,g);mesh(GEO.box,mat(c),8,1.8,24,0,2.4,0,g);mesh(GEO.thinRing,flat(c,.8,true),48,1,48,0,2,0,g)}
     else if(d.type==='orbs'){for(let i=0;i<3;i++)mesh(GEO.sphere,flat(c,.95,true),8,8,8,0,30,0,g)}
     else if(d.type==='line'){mesh(GEO.box,flat(c,.8,true),1,3,6,0,30,0,g);mesh(GEO.box,flat('#ffffff',.5,true),1,1.5,2.5,0,30,0,g);mesh(GEO.sphere,flat(c,.9,true),8,8,8,-.5,30,0,g);mesh(GEO.sphere,flat(c,.9,true),8,8,8,.5,30,0,g)}

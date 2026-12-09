@@ -115,5 +115,9 @@ export const BUILDS={
   zephyr:['berserkboots','stormbow','royal','breaker','bloodlord','twinblade'],
   momiji:['mageboots','starstaff','sagehat','voidstaff','hourglass','hellbook'],
   claus:['ironboots','trinity','feast','spiritcloak','thornmail','angel'],
+  millefi:['mageboots','starstaff','sagehat','voidstaff','hourglass','hellbook'],
+  marielle:['sageboots','censer','locket','spiritcloak','hourglass','starstaff'],
+  volt:['mageboots','starstaff','sagehat','voidstaff','hourglass','hellbook'],
+  kagerou:['sageboots','trinity','breaker','feast','royal','angel'],
   elvira:['steadyboots','trinity','feast','spiritcloak','angel','bulwark'],
 };

@@ -106,12 +106,14 @@ const nearestFoe=(d,r)=>{let b=null,bd=r;for(const u of S.units){if(!isMob(u)||u
 export function updateDeploys(dt){
   for(let i=S.deploys.length-1;i>=0;i--){
     const d=S.deploys[i];d.t-=dt;
-    let end=d.t<=0||(d.owner&&d.owner.dead&&d.type!=='tea');
+    let end=d.t<=0||(d.owner&&d.owner.dead&&!KEEP.has(d.type));
     if(!end)end=UPDATE[d.type](d,dt);
     if(end)S.deploys.splice(i,1);
   }
 }
+const KEEP=new Set(['tea','cake']); // 持ち主が倒れても残る
 const UPDATE={
+  cake(){return false}, // ケーキは見た目だけ（回復は範囲効果が行う）
   // 人形：近くの敵へ歩いていき、触れると爆発する
   doll(d,dt){
     const t=nearestFoe(d,700);
