@@ -11,6 +11,7 @@ import * as store from './store.js';
 import { ITEMS } from './items.js';
 import { useItem } from './itemEffects.js';
 import { SPELLS } from './spells.js';
+import { HEROES } from './heroes.js';
 import './style.css';
 
 initUI();initInput();initShop();
@@ -20,4 +21,4 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   try{if(S.running&&!S.paused&&!S.augOpen&&!S.over)update(dt);if(S.running){draw();refreshShop()}else{ctx.fillStyle='#070b18';ctx.fillRect(0,0,CW,CH)}}catch(err){console.error(err)}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.__game={get units(){return S.units},get HER(){return S.HER},update,startGame,endGame,get player(){return S.player},chooseAug,project,SPELLS,randomizePick,dealDamage,combat,mech,S,TUNE,store,ITEMS,useItem,get state(){return{gameT:S.gameT,score:S.score,over:S.over,augOpen:S.augOpen}}};
+window.__game={get units(){return S.units},get HER(){return S.HER},update,startGame,endGame,get player(){return S.player},chooseAug,project,SPELLS,randomizePick,dealDamage,combat,mech,HEROES,S,TUNE,store,ITEMS,useItem,get state(){return{gameT:S.gameT,score:S.score,over:S.over,augOpen:S.augOpen}}};

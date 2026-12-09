@@ -1,6 +1,7 @@
 import { rnd, dist, S } from './state.js';
 import { SP, clampRange } from './util.js';
 import { shieldU, buffU, heal, burst, ring, shot, aoe, dash } from './combat.js';
+import { BATCH1 } from './heroes/batch1.js';
 
 /* ---------- 英雄 ---------- */
 // ステータスは「レベル1の値」と「レベルごとの成長(…g)」。mp が 0 の英雄はリソースなし
@@ -8,7 +9,7 @@ import { shieldU, buffU, heal, burst, ring, shot, aoe, dash } from './combat.js'
 // いちばん長い英雄がタワーの射程(420)の85%=357。近接は200未満
 // dmgType：スキルのダメージ種類。'magic' の英雄は基礎魔力(ap)を持ち、スキルは魔力で伸びる
 // 'phys' の英雄のスキルは攻撃力で伸びる。curve はレベルによる威力の伸び（util.js の SP を参照）
-export const HEROES=[
+const BASE=[
 {id:'lumina',name:'ルミナ',title:'灯火の魔導士',role:'メイジ',glyph:'灯',color:'#ffb347',dmgType:'magic',ap:56,apg:12,
  hp:590,hpg:100,mp:450,mpg:28,ad:52,adg:3,as:0.65,asg:0.02,armor:20,armorg:4.7,mr:30,mrg:1.3,ms:330,range:335,hpr:1.1,mpr:1.9,r:22,proj:'#ffcf70',ab:{
  Q:{name:'灯火弾',cd:4,cost:50,desc:'直線に火球を放ち、最初の敵に 60+90%魔力。',ai:{type:'shot',range:820,speed:1100},cast(h,x,y){shot(h,x,y,{speed:1100,dist:850,w:30,dmg:60+.9*SP(h),color:'#ffb347'})}},
@@ -58,3 +59,6 @@ export const HEROES=[
  E:{name:'突撃',cd:9,cost:50,desc:'突撃し、最初の敵に 50+70%攻撃力と40%スロウ。',ai:{type:'dash',range:450},cast(h,x,y){dash(h,x,y,{dist:450,speed:1500,w:26,stopOnHit:1,dmg:50+.7*SP(h),slow:[.4,1]})}},
  R:{name:'聖域',cd:70,cost:100,desc:'4秒間の聖域。敵には毎秒 50+60%攻撃力、味方は毎秒 40+50%攻撃力回復。',ai:{type:'self',range:320},cast(h){aoe(h,h.x,h.y,{r:320,delay:0,ticks:8,interval:.5,dmg:25+.3*SP(h),allyHeal:20+.25*SP(h),color:'#ffe08a'})}}}},
 ];
+
+// 追加の英雄は src/heroes/ にまとめている（4体ずつ）
+export const HEROES=[...BASE,...BATCH1];

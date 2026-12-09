@@ -103,5 +103,9 @@ export const BUILDS={
   mikoto:['sageboots','censer','starstaff','locket','voidstaff','hourglass'],
   borg:['ironboots','trinity','feast','spiritcloak','thornmail','angel'],
   veno:['mageboots','hellbook','eternal','sagehat','voidstaff','hourglass'],
+  donga:['ironboots','sunmail','thornmail','spiritcloak','bulwark','angel'],
+  cannon:['berserkboots','stormbow','royal','breaker','bloodlord','twinblade'],
+  nejimaki:['mageboots','starstaff','sagehat','voidstaff','hourglass','hellbook'],
+  vincent:['sageboots','censer','locket','spiritcloak','starstaff','hourglass'],
   elvira:['steadyboots','trinity','feast','spiritcloak','angel','bulwark'],
 };

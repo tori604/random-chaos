@@ -91,7 +91,11 @@ function involuntary(u,dt){
 }
 export function applySlow(u,a,d){d=ccTime(u,d);if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
 export function shieldU(u,a,d,src){u.shield+=a*(1+(u.s?.healPower||0));u.shieldT=Math.max(u.shieldT,d);if(src)onAllyAid(src,u)}
-export function buffU(u,m,t){u.buffs.push({m,t})}
+// key を付けると、同じ種類の強化は重ならず、時間だけ更新される
+export function buffU(u,m,t,key){
+  const old=key&&u.buffs.find(b=>b.key===key);
+  if(old){old.m=m;old.t=t}else u.buffs.push({m,t,key});
+}
 // 回復はすべてここを通す（焼印の回復阻害をまとめてかけるため）
 export function heal(u,a,src){if(u.dead)return;if(src)onAllyAid(src,u);a*=1+(u.s?.healPower||0);if(u.burn||u.woundT>0)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
 export function addText(x,y,txt,color,size){S.texts.push({x,y,txt:String(txt),color,life:1,size:size||15})}
