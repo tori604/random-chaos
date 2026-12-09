@@ -320,6 +320,10 @@ function updHero(h,dt){
   if(h.flags.snow){h.augT.snow=(h.augT.snow??2.5)-dt;if(h.augT.snow<=0){const e=S.HER.filter(e=>e.team!==h.team&&!e.dead&&dist(e,h)<900).sort((a,b)=>dist(a,h)-dist(b,h))[0];if(e){h.augT.snow=2.5;shot(h,e.x,e.y,{speed:1200,dist:950,w:26,heroOnly:1,dmg:40+.35*AD(h)+.3*AP(h),dtype:'magic',color:'#e8f6ff',snow:1})}else h.augT.snow=.3}}
   if(h.flags.orbit){h.orbA+=dt*3;const R=rad(h)+70;for(let i=0;i<3;i++){const a=h.orbA+i*2.094,ox=h.x+Math.cos(a)*R,oy=h.y+Math.sin(a)*R;for(const u of S.units){if(u.dead||u.team===h.team||isStruct(u))continue;if(Math.hypot(u.x-ox,u.y-oy)<rad(u)+16&&(h.orbHit[u.id]||0)<S.gameT){h.orbHit[u.id]=S.gameT+.6;dealDamage(h,u,25+.25*AD(h)+.2*AP(h),'skill','magic');burst(ox,oy,'#fff4b0',4)}}}}
   itemTick(h,dt);updateAuras(h,dt);
+  if(bsum(h,'hunt')>0){
+    const sp=Math.hypot(h.vx,h.vy);
+    h.huntOn=sp>20&&S.HER.some(e=>e.team!==h.team&&!e.dead&&e.hp<=e.maxHp*.5&&dist(e,h)<1200&&(e.x-h.x)*h.vx+(e.y-h.y)*h.vy>0);
+  }else h.huntOn=false;
   if(h.guard&&(h.guard.t-=dt)<=0)h.guard=null;
   if(h.def.track){h.histT-=dt;if(h.histT<=0){h.histT=.25;h.hist.push({x:h.x,y:h.y,hp:h.hp});if(h.hist.length>13)h.hist.shift()}}
   if(h.stasisT>0)return;

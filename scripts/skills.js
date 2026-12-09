@@ -41,7 +41,7 @@ const results = await page.evaluate(async only => {
       if (def.id === 'claus' && k === 'R') e.stunT = 99;
       for (let i = 0; i < 40; i++) { p.hist.push({ x: p.x - 30, y: p.y, hp: p.maxHp }) }
       const before = sig(), mp0 = p.mp, hp0 = p.hp;
-      let ok, err = null;
+      let ok, err = null, changed = false; // 観察の途中で変化したか（短い効果を見逃さない）
       try {
         // 味方を指すスキルは、味方に向けて撃つ
         const tgt = def.ab[k].ai?.type === 'ally' ? ally : e;
@@ -50,10 +50,11 @@ const results = await page.evaluate(async only => {
           for (const h of g.HER) { h.aiT = 99; if (h !== p || !p.channelT) { h.target = null; h.moveTo = null } }
           for (const u of g.units) if (u.kind === 'minion') u.dead = true;
           g.update(1 / 60);
+          if (!changed && sig() !== before) changed = true;
         }
       } catch (x) { err = String(x.stack || x).split('\n').slice(0, 3).join(' | ') }
       const ab = def.ab[k];
-      out.push({ hero: def.name, id: def.id, k, name: ab.name, ok, err, changed: sig() !== before, cd: p.cds[k] > 0, paid: (def.mp > 0 ? p.mp < mp0 + 5 : !def.hpCost || p.hp < hp0) , cost: ab.cost });
+      out.push({ hero: def.name, id: def.id, k, name: ab.name, ok, err, changed, cd: p.cds[k] > 0, paid: (def.mp > 0 ? p.mp < mp0 + 5 : !def.hpCost || p.hp < hp0) , cost: ab.cost });
     }
   }
   return out;

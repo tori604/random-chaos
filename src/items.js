@@ -107,5 +107,9 @@ export const BUILDS={
   cannon:['berserkboots','stormbow','royal','breaker','bloodlord','twinblade'],
   nejimaki:['mageboots','starstaff','sagehat','voidstaff','hourglass','hellbook'],
   vincent:['sageboots','censer','locket','spiritcloak','starstaff','hourglass'],
+  rindou:['steadyboots','trinity','feast','spiritcloak','angel','bulwark'],
+  garou:['swiftboots','trinity','breaker','feast','royal','angel'],
+  stella:['mageboots','starstaff','sagehat','voidstaff','hourglass','hellbook'],
+  block:['ironboots','sunmail','thornmail','spiritcloak','bulwark','locket'],
   elvira:['steadyboots','trinity','feast','spiritcloak','angel','bulwark'],
 };
