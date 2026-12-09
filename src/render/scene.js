@@ -46,7 +46,7 @@ export function toGround(sx,sy){
   return ray.ray.intersectPlane(ground,hit)?{x:hit.x,y:hit.z}:null;
 }
 
-export const unitHeight=u=>u.kind==='hero'?rad(u)*3:u.kind==='minion'?rad(u)*2.4:u.kind==='tower'?165:155;
+export const unitHeight=u=>u.kind==='hero'?rad(u)*3:u.kind==='minion'?rad(u)*2.4:u.kind==='turret'?50:u.kind==='tower'?165:155;
 
 // 画面上でユニットの体に重なっている敵を探す（足元から頭までの帯で判定）
 function enemyUnderPointer(sx,sy){

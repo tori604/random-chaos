@@ -1,5 +1,5 @@
 import { W, LT, LB, MIDY, TCOL, TNAME, rnd, clamp, dist, S, TUNE } from './state.js';
-import { rad, AD, AP, hasMana, effMS, effAS, attackRange, isStruct, towerCovered, fountainX, isProtected, validTarget, later, nearestEnemy } from './util.js';
+import { rad, AD, AP, bsum, isMob, hasMana, effMS, effAS, attackRange, isStruct, towerCovered, fountainX, isProtected, validTarget, later, nearestEnemy } from './util.js';
 import { grantAug } from './augments.js';
 import { playerCtl } from './input.js';
 import { botCtl } from './ai.js';
@@ -8,11 +8,12 @@ import { endGame } from './ui.js';
 import { GOLD, addGold, minionGold, heroGold, towerPlates, towerGold } from './economy.js';
 import { has, itemStats, itemTick, onSkillHit, onAutoHit, onAllyAid, wound } from './itemEffects.js';
 import { inFountain, canShop, botShop } from './store.js';
+import { addMark, dispel, updateMech, updateAuras } from './mech.js';
 
 /* ---------- 生成 ---------- */
-function mkUnit(o){const u=Object.assign({id:++S.uid,x:0,y:0,vx:0,vy:0,r:16,hp:100,maxHp:100,armor:0,mr:0,dead:false,team:0,shield:0,shieldT:0,stunT:0,rootT:0,slowT:0,slowA:0,buffs:[],dmgBy:{},atkCd:0,target:null,moveTo:null,face:0},o);S.units.push(u);return u}
+function mkUnit(o){const u=Object.assign({id:++S.uid,x:0,y:0,vx:0,vy:0,r:16,hp:100,maxHp:100,armor:0,mr:0,dead:false,team:0,shield:0,shieldT:0,stunT:0,rootT:0,slowT:0,slowA:0,buffs:[],dmgBy:{},marks:{},auras:[],fearT:0,charmT:0,forced:null,cage:null,channelT:0,atkCd:0,target:null,moveTo:null,face:0},o);S.units.push(u);return u}
 export function mkHero(def,team,isPlayer,slot){
-  const h=mkUnit({kind:'hero',def,team,isPlayer,name:def.name,level:3,xp:0,items:[],passives:new Set(),undo:[],itemCd:{},shopT:0,woundT:0,chillT:0,stasisT:0,dot:null,revive:null,blade:false,stormCount:0,tearMana:0,tearNext:0,sunT:1,frostT:0,eternal:0,eternalT:0,gold:GOLD.start,earned:GOLD.start,cs:0,streak:0,deathStreak:0,r:def.r,cds:{Q:0,W:0,E:0,R:0,D:0,F:0},spells:['flash','snowball'],burn:null,
+  const h=mkUnit({kind:'hero',def,team,isPlayer,name:def.name,level:3,xp:0,items:[],passives:new Set(),undo:[],itemCd:{},shopT:0,woundT:0,chillT:0,stasisT:0,dot:null,revive:null,blade:false,stormCount:0,tearMana:0,tearNext:0,sunT:1,frostT:0,eternal:0,eternalT:0,gold:GOLD.start,earned:GOLD.start,cs:0,streak:0,deathStreak:0,guard:null,encore:false,powMul:1,huntOn:false,slowShots:0,hist:[],histT:0,r:def.r,cds:{Q:0,W:0,E:0,R:0,D:0,F:0},spells:['flash','snowball'],burn:null,
     mp:0,mods:{hp:0,hpPct:0,mp:0,ad:0,adPct:0,ap:0,apPct:0,as:0,ms:0,haste:0,ls:0,omni:0,armor:0,mr:0,crit:0,armorPen:0,magicPen:0,magicPenFlat:0,tenacity:0,msPct:0,critDmg:0,healPower:0,autoCut:0,hpRegenPct:0,mpRegenPct:0,costMul:1,size:1,rcd:1,range:0},flags:{},augs:[],k:0,d:0,a:0,
     respawnT:0,autoCount:0,aiT:Math.random()*.2,mark:null,markT:0,augT:{},orbA:0,orbHit:{},laneOff:rnd(-110,110),face:team?Math.PI:0});
   h.x=team?W-150:150;h.y=MIDY+(slot-2)*60;computeStats(h,true);h.hp=h.maxHp;h.mp=h.maxMp;S.HER.push(h);return h;
@@ -53,13 +54,42 @@ function mkMinion(team,type,x,y){
   return mkUnit({kind:'minion',type,team,x:x??(team?W-760:760),y:y??MIDY+rnd(-70,70),laneY:MIDY+rnd(-90,90),r:m.r,maxHp:hp,hp,dmg:m.dmg*sc,range:m.range,as:m.as,ms:305,armor:m.armor,aiT:0});
 }
 export function mkTower(team,x,tier){return mkUnit({kind:'tower',team,x,y:MIDY,r:38,maxHp:TUNE.towerHp,hp:TUNE.towerHp,armor:TUNE.towerArmor,mr:TUNE.towerArmor,range:TUNE.towerRange,plates:0,tier,aggroT:0})}
+export function mkTurret(owner,x,y,o){return mkUnit({kind:'turret',team:owner.team,owner,x,y,r:20,maxHp:o.hp,hp:o.hp,armor:o.armor??25,mr:o.armor??25,life:o.life,atkCd:.4,turret:o})}
 export function mkCore(team,x){return mkUnit({kind:'core',team,x,y:MIDY,r:62,maxHp:TUNE.coreHp,hp:TUNE.coreHp,armor:TUNE.coreArmor,mr:TUNE.coreArmor})}
 /* ---------- 効果 ---------- */
 // 行動妨害はここを通す（行動妨害耐性で時間が短くなる）
 const ccTime=(u,d)=>d*(1-(u.s?.tenacity||0));
-function applyStun(u,d){u.stunT=Math.max(u.stunT,ccTime(u,d));u.dash=null}
-function applyRoot(u,d){u.rootT=Math.max(u.rootT,ccTime(u,d))}
-function applySlow(u,a,d){d=ccTime(u,d);if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
+export function applyStun(u,d){u.stunT=Math.max(u.stunT,ccTime(u,d));u.dash=null;cancelChannel(u)}
+export function applyRoot(u,d){u.rootT=Math.max(u.rootT,ccTime(u,d))}
+// 詠唱は、スタン・恐怖・魅了・強制移動で中断される
+function cancelChannel(u){if(u.channelT>0){u.channelT=0;u.auras=u.auras.filter(a=>!a.channel)}}
+// 恐怖：術者から離れる向きに勝手に歩く。魅了：術者の方へ勝手に歩く（どちらもスキルと攻撃ができない）
+export function applyFear(u,d,from){u.fearT=Math.max(u.fearT,ccTime(u,d));u.fearFrom=from;u.charmT=0;u.dash=null;u.target=null;u.moveTo=null;cancelChannel(u)}
+export function applyCharm(u,d,by){u.charmT=Math.max(u.charmT,ccTime(u,d));u.charmBy=by;u.fearT=0;u.dash=null;u.target=null;u.moveTo=null;cancelChannel(u)}
+// 引き寄せ・押し返し・打ち上げ先への移動。行動妨害耐性は効かない
+export function forceMove(u,tx,ty,speed){if(isStruct(u)||u.kind==='turret')return;u.forced={tx,ty,speed};u.dash=null;u.moveTo=null;cancelChannel(u)}
+export function pullToward(t,src,gap=70,speed=1500){const a=Math.atan2(t.y-src.y,t.x-src.x),d=rad(src)+rad(t)+gap;forceMove(t,src.x+Math.cos(a)*d,src.y+Math.sin(a)*d,speed)}
+export function pushAway(t,src,len=120,speed=1300){const a=Math.atan2(t.y-src.y,t.x-src.x);forceMove(t,t.x+Math.cos(a)*len,t.y+Math.sin(a)*len,speed)}
+// 自分では動けない間の移動。動いたら true
+function involuntary(u,dt){
+  if(u.forced){
+    const f=u.forced,dx=f.tx-u.x,dy=f.ty-u.y,d=Math.hypot(dx,dy),s=f.speed*dt;
+    if(d<=s){u.x=f.tx;u.y=f.ty;u.forced=null}else{u.x+=dx/d*s;u.y+=dy/d*s}
+    clampPos(u);return true;
+  }
+  if(u.fearT>0||u.charmT>0){
+    const fear=u.fearT>0,from=fear?u.fearFrom:u.charmBy;
+    if(from&&!from.dead&&u.rootT<=0&&u.stunT<=0){
+      const dx=u.x-from.x,dy=u.y-from.y,d=Math.hypot(dx,dy)||1,s=effMS(u)*dt;
+      if(fear){u.x+=dx/d*s;u.y+=dy/d*s;u.face=Math.atan2(dy,dx)}
+      else if(d>rad(u)+rad(from)){u.x-=dx/d*Math.min(s,d);u.y-=dy/d*Math.min(s,d);u.face=Math.atan2(-dy,-dx)}
+      clampPos(u);
+    }
+    return true;
+  }
+  return false;
+}
+export function applySlow(u,a,d){d=ccTime(u,d);if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
 export function shieldU(u,a,d,src){u.shield+=a*(1+(u.s?.healPower||0));u.shieldT=Math.max(u.shieldT,d);if(src)onAllyAid(src,u)}
 export function buffU(u,m,t){u.buffs.push({m,t})}
 // 回復はすべてここを通す（焼印の回復阻害をまとめてかけるため）
@@ -67,14 +97,21 @@ export function heal(u,a,src){if(u.dead)return;if(src)onAllyAid(src,u);a*=1+(u.s
 export function addText(x,y,txt,color,size){S.texts.push({x,y,txt:String(txt),color,life:1,size:size||15})}
 export function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=rnd(60,260);S.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.3,.7),max:.7,color,size:rnd(2,5)})}}
 export function ring(x,y,color,r){S.parts.push({ring:1,x,y,r0:10,r1:r,life:.45,max:.45,color})}
-function skillHit(src,t,o){
+export function skillHit(src,t,o){
   if(o.slow)applySlow(t,o.slow[0],o.slow[1]);
   if(o.stun)applyStun(t,o.stun);
   if(o.root)applyRoot(t,o.root);
+  if(o.fear)applyFear(t,o.fear,src);
+  if(o.charm)applyCharm(t,o.charm,src);
+  if(o.pull)pullToward(t,src,o.pull.gap,o.pull.speed);
+  if(o.push)pushAway(t,src,o.push);
+  if(o.debuff)buffU(t,o.debuff.m,o.debuff.t);
+  if(o.dispel)dispel(t);
+  if(o.mark)addMark(t,src,o.mark.key,o.mark.t);
   if(src.flags&&src.flags.frost)applySlow(t,.3,1.5);
 }
 export function shot(h,x,y,o){const a=Math.atan2(y-h.y,x-h.x)||0;const p={kind:'shot',src:h,team:h.team,x:h.x+Math.cos(a)*rad(h)*.6,y:h.y+Math.sin(a)*rad(h)*.6,vx:Math.cos(a)*o.speed,vy:Math.sin(a)*o.speed,left:o.dist,o,hit:new Set()};S.projs.push(p);h.face=a;return p}
-function homing(src,tgt,speed,onHit,color,size){S.projs.push({kind:'home',src,team:src.team,x:src.x,y:src.y,tgt,speed,onHit,color,size:size||5,h0:isStruct(src)?140:30,d0:dist(src,tgt)})}
+export function homing(src,tgt,speed,onHit,color,size){const p={kind:'home',src,team:src.team,x:src.x,y:src.y,tgt,speed,onHit,color,size:size||5,h0:isStruct(src)?140:30,d0:dist(src,tgt)};S.projs.push(p);return p}
 export function aoe(src,x,y,o){S.aoes.push({src,team:src.team,x,y,o,t:o.delay||0,delay:o.delay||0,ticks:o.ticks||1,fired:false})}
 export function dash(h,x,y,o){
   const a=Math.atan2(y-h.y,x-h.x)||0,d=Math.min(o.dist||9999,Math.hypot(x-h.x,y-h.y)||o.dist);
@@ -82,8 +119,13 @@ export function dash(h,x,y,o){
 }
 function trigAoe(a){
   const o=a.o;
-  if(o.dmg)for(const u of S.units)if((u.kind==='hero'||u.kind==='minion')&&!u.dead&&u.team!==a.team&&Math.hypot(u.x-a.x,u.y-a.y)<o.r+rad(u)*.6){dealDamage(a.src,u,o.dmg,'skill',o.dtype);skillHit(a.src,u,o)}
-  if(o.allyHeal)for(const u of S.HER)if(u.team===a.team&&!u.dead&&Math.hypot(u.x-a.x,u.y-a.y)<o.r)heal(u,o.allyHeal,a.src);
+  const foes=o.dmg||o.slow||o.stun||o.root||o.fear||o.charm||o.pull||o.push||o.debuff||o.dispel||o.mark;
+  if(foes)for(const u of S.units)if(isMob(u)&&!u.dead&&u.team!==a.team&&Math.hypot(u.x-a.x,u.y-a.y)<o.r+rad(u)*.6){if(o.dmg)dealDamage(a.src,u,o.dmg,'skill',o.dtype);skillHit(a.src,u,o)}
+  if(o.allyHeal||o.allyBuff||o.allyShield)for(const u of S.HER)if(u.team===a.team&&!u.dead&&Math.hypot(u.x-a.x,u.y-a.y)<o.r){
+    if(o.allyHeal)heal(u,o.allyHeal,a.src);
+    if(o.allyBuff)buffU(u,o.allyBuff.m,o.allyBuff.t);
+    if(o.allyShield)shieldU(u,o.allyShield,o.allyShieldT||2,a.src);
+  }
   if(!a.fired){ring(a.x,a.y,o.color||'#fff',o.r);burst(a.x,a.y,o.color||'#fff',Math.min(26,o.r/8))}
   a.fired=true;
 }
@@ -106,13 +148,20 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
   let d=amt;
   if(dtype!=='true'){
     const pen=src?.s;
-    let def=dtype==='phys'?t.armor*(1-(pen?.armorPen||0)):t.mr*(1-(pen?.magicPen||0))-(pen?.magicPenFlat||0);
+    const dp=bsum(t,'defPct');
+    let def=dtype==='phys'?t.armor*Math.max(0,1+dp+bsum(t,'armorPct'))*(1-(pen?.armorPen||0)):t.mr*Math.max(0,1+dp)*(1-(pen?.magicPen||0))-(pen?.magicPenFlat||0);
     d=amt*100/(100+Math.max(0,def));
+    d*=1-Math.min(.8,bsum(t,'dr')); // 受けるダメージの軽減
+  }
+  // 屋敷の守り：近くの味方が受けるダメージの一部を、守っている英雄が代わりに受ける
+  if(t.kind==='hero'&&kind!=='redirect'&&d>0){
+    const g=S.HER.find(a=>a!==t&&a.team===t.team&&!a.dead&&a.guard&&dist(a,t)<a.guard.r);
+    if(g){const sh=d*g.guard.rate;d-=sh;dealDamage(src,g,sh,'redirect','true')}
   }
   if(t.shield>0){const a=Math.min(t.shield,d);t.shield-=a;d-=a}
   t.hp-=d;
   if(src&&src.kind==='hero'&&!src.dead){
-    const rate=(kind==='auto'?src.s.ls:0)+src.s.omni;
+    const rate=(kind==='auto'?src.s.ls+bsum(src,'ls'):0)+src.s.omni;
     if(rate>0&&d>0){
       const v=d*rate*(t.kind==='hero'?1:.5),over=v-(src.maxHp-src.hp);
       heal(src,v);
@@ -133,7 +182,7 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
 }
 function onTakedown(h){if(h.flags.frenzy){h.cds.Q=h.cds.W=h.cds.E=0;ring(h.x,h.y,'#ff6ad5',70)}}
 function pushFeed(a,at,b,bt,verb){S.feed.push({a,at,b,bt,verb,t:S.gameT});if(S.feed.length>6)S.feed.shift()}
-function clearStatus(t){t.shield=0;t.buffs=[];t.dash=null;t.target=null;t.moveTo=null;t.mark=null;t.markT=0;t.burn=null;t.dot=null;t.woundT=0;t.chillT=0;t.stasisT=0;t.blade=false}
+function clearStatus(t){t.shield=0;t.buffs=[];t.dash=null;t.target=null;t.moveTo=null;t.mark=null;t.markT=0;t.burn=null;t.dot=null;t.woundT=0;t.chillT=0;t.stasisT=0;t.blade=false;t.auras=[];t.channelT=0;t.guard=null;t.forced=null;t.fearT=t.charmT=0;t.marks={};t.encore=false;t.powMul=1;if(t.cage){t.cage.t=0;t.cage=null}}
 function kill(t,src){
   if(t.dead)return;
   if(t.kind==='hero'&&t.flags.phoenix&&(t.augT.phoenix||0)<=S.gameT){t.augT.phoenix=S.gameT+150;t.burn=null;t.hp=t.maxHp*.5;burst(t.x,t.y,'#ff8a3d',40);ring(t.x,t.y,'#ffb347',120);addText(t.x,t.y-50,'不死鳥！','#ffb347',20);return}
@@ -159,6 +208,8 @@ function kill(t,src){
     heroGold(t,killer,assists);
     t.dmgBy={};
     pushFeed(killer?killer.name:'砲撃',1-t.team,t.name,t.team,'撃破');
+  }else if(t.kind==='turret'){
+    burst(t.x,t.y,t.turret.color,14);
   }else{
     burst(t.x,t.y,TCOL[t.team],60);ring(t.x,t.y,TCOL[t.team],300);
     for(const h of S.HER)if(h.team!==t.team)gainXp(h,150);
@@ -184,11 +235,23 @@ function autoHit(u,t){
     }
   }
   dealDamage(u,t,dmg,'auto','phys',crit);
-  if(u.kind==='hero')onAutoHit(u,t);
+  if(u.kind==='hero'){
+    if(u.slowShots>0){u.slowShots--;applySlow(t,.4,1)} // 雷管
+    u.buffs=u.buffs.filter(b=>!b.m.nextAuto); // 次の通常攻撃だけの強化
+    onAutoHit(u,t);
+  }
 }
 function doAttack(u,t){
   u.face=Math.atan2(t.y-u.y,t.x-u.x);
-  if(attackRange(u)>250)homing(u,t,1400,()=>autoHit(u,t),u.kind==='hero'?(u.def.proj||'#fff'):TCOL[u.team],u.kind==='hero'?5:3.5);
+  if(attackRange(u)>250){
+    const col=u.kind==='hero'?(u.def.proj||'#fff'):TCOL[u.team];
+    homing(u,t,1400,()=>autoHit(u,t),col,u.kind==='hero'?5:3.5);
+    // 嵐の弾倉：近くの敵へあと2発（威力は半分）
+    if(u.kind==='hero'&&bsum(u,'fan')>0){
+      const others=S.units.filter(e=>isMob(e)&&!e.dead&&e.team!==u.team&&e!==t&&dist(e,t)<260).slice(0,2);
+      for(let i=0;i<2;i++){const e=others[i]||t;homing(u,e,1400,()=>dealDamage(u,e,AD(u)*.5,'auto','phys'),col,4)}
+    }
+  }
   else{autoHit(u,t);S.parts.push({slash:1,x:u.x,y:u.y,a:u.face,r:rad(u)+30,life:.15,max:.15,color:u.kind==='hero'?u.def.color:'#ddd'})}
 }
 function moveToward(u,tx,ty,dt){if(u.rootT>0||u.stunT>0)return;const dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy);if(d<2)return;const s=Math.min(d,effMS(u)*dt);u.x+=dx/d*s;u.y+=dy/d*s;u.face=Math.atan2(dy,dx)}
@@ -204,22 +267,32 @@ export function act(u,dt){
 }
 /* ---------- スキル発動 ---------- */
 export function castAbility(h,k,x,y){
-  if(h.dead||h.stunT>0||h.stasisT>0||h.dash||S.over)return false;
+  if(h.dead||h.stunT>0||h.stasisT>0||h.dash||h.forced||h.fearT>0||h.charmT>0||h.channelT>0||S.over)return false;
   if(k==='D'||k==='F'){
     const sp=spellOf(h,k);
     if(sp.recast?.(h))return true;
     if(h.cds[k]>0||!sp.cast(h,x,y))return false;
     h.cds[k]=sp.cd;return true;
   }
+  const ab=h.def.ab[k];
+  if(ab.recast?.(h,x,y))return true; // 時間内なら、クールダウン中でも使える2回目
   if(h.cds[k]>0)return false;
   if(k==='R'&&h.level<6)return false;
-  const ab=h.def.ab[k],cost=costOf(h,k);
+  const cost=costOf(h,k),hpCost=hpCostOf(h,k);
   if(h.mp<cost){if(h===S.player)addText(h.x,h.y-60,'マナが足りません','#7fb2ff',14);return false}
-  h.mp-=cost;ab.cast(h,x,y);
+  if(hpCost&&h.hp<=hpCost){if(h===S.player)addText(h.x,h.y-60,'体力が足りません','#ff9d9d',14);return false}
+  const boost=h.encore&&(k==='Q'||k==='W');
+  if(boost)h.powMul=1.5;
+  const r=ab.cast(h,x,y);
+  h.powMul=1;
+  if(r===false)return false; // 対象がいないなど。マナもクールダウンも使わない
+  if(boost)h.encore=false;
+  h.mp-=cost;h.hp-=hpCost;
   if(has(h,'spellblade'))h.blade=true;
   if(k==='Q'&&h.flags.double)later(.3,()=>{if(!h.dead)ab.cast(h,x,y)});
-  h.cds[k]=cdOf(h,k);return true;
+  h.cds[k]=cdOf(h,k)*(typeof r==='number'?r:1);return true;
 }
+export const hpCostOf=(h,k)=>h.def.hpCost?Math.round(h.maxHp*(h.def.ab[k].cost||0)):0;
 export const costOf=(h,k)=>hasMana(h)?Math.round((h.def.ab[k].cost||0)*h.mods.costMul):0;
 export function cdOf(h,k){let cd=h.def.ab[k].cd;if(k==='R')cd*=h.mods.rcd;return cd*100/(100+h.s.haste)}
 /* ---------- 英雄の更新 ---------- */
@@ -242,8 +315,12 @@ function updHero(h,dt){
   if(h.flags.familiar){h.augT.fam=(h.augT.fam??12)-dt;if(h.augT.fam<=0){h.augT.fam=12;for(let i=0;i<2;i++){const m=mkMinion(h.team,'melee',h.x+rnd(-30,30),h.y+rnd(-30,30));m.familiar=1}ring(h.x,h.y,TCOL[h.team],70)}}
   if(h.flags.snow){h.augT.snow=(h.augT.snow??2.5)-dt;if(h.augT.snow<=0){const e=S.HER.filter(e=>e.team!==h.team&&!e.dead&&dist(e,h)<900).sort((a,b)=>dist(a,h)-dist(b,h))[0];if(e){h.augT.snow=2.5;shot(h,e.x,e.y,{speed:1200,dist:950,w:26,heroOnly:1,dmg:40+.35*AD(h)+.3*AP(h),dtype:'magic',color:'#e8f6ff',snow:1})}else h.augT.snow=.3}}
   if(h.flags.orbit){h.orbA+=dt*3;const R=rad(h)+70;for(let i=0;i<3;i++){const a=h.orbA+i*2.094,ox=h.x+Math.cos(a)*R,oy=h.y+Math.sin(a)*R;for(const u of S.units){if(u.dead||u.team===h.team||isStruct(u))continue;if(Math.hypot(u.x-ox,u.y-oy)<rad(u)+16&&(h.orbHit[u.id]||0)<S.gameT){h.orbHit[u.id]=S.gameT+.6;dealDamage(h,u,25+.25*AD(h)+.2*AP(h),'skill','magic');burst(ox,oy,'#fff4b0',4)}}}}
-  itemTick(h,dt);
+  itemTick(h,dt);updateAuras(h,dt);
+  if(h.guard&&(h.guard.t-=dt)<=0)h.guard=null;
+  if(h.def.track){h.histT-=dt;if(h.histT<=0){h.histT=.25;h.hist.push({x:h.x,y:h.y,hp:h.hp});if(h.hist.length>13)h.hist.shift()}}
   if(h.stasisT>0)return;
+  if(h.channelT>0){h.channelT-=dt;return}
+  if(involuntary(h,dt))return;
   if(h.dash){doDash(h,dt);return}
   if(h.stunT>0)return;
   h.atkCd-=dt;
@@ -259,15 +336,23 @@ function doDash(h,dt){
   if(Math.random()<.6)S.parts.push({x:h.x,y:h.y,vx:0,vy:0,life:.25,max:.25,color:h.def.color,size:rad(h)*.5});
   if(o.dmg){for(const u of S.units){if(u.dead||u.team===h.team||isStruct(u)||ds.hit.has(u))continue;if(dist(u,h)<rad(u)+rad(h)+(o.w||0)){ds.hit.add(u);dealDamage(h,u,o.dmg,'skill',o.dtype);skillHit(h,u,o);burst(u.x,u.y,h.def.color,8);if(o.stopOnHit){endDash(h);return}}}}
 }
-function endDash(h){const ds=h.dash;h.dash=null;if(ds.snowTo&&h.isPlayer&&!ds.snowTo.dead&&ds.snowTo.kind==='hero'){h.target=ds.snowTo;h.autoAcq=false}}
+function endDash(h){const ds=h.dash;h.dash=null;ds.o.onEnd?.(h,ds.follow);if(ds.snowTo&&h.isPlayer&&!ds.snowTo.dead&&ds.snowTo.kind==='hero'){h.target=ds.snowTo;h.autoAcq=false}}
 /* ---------- ミニオン・タワー ---------- */
 function updMinion(m,dt){
-  m.atkCd-=dt;if(m.stunT>0)return;
+  m.atkCd-=dt;if(involuntary(m,dt))return;if(m.stunT>0)return;
   m.aiT-=dt;
   if(m.aiT<=0||!validTarget(m,m.target)){m.aiT=.3;const t=nearestEnemy(m,480,true);m.target=t;
     if(!t)m.moveTo={x:m.team?40:W-40,y:m.laneY}}
   if(m.target&&dist(m,m.target)>620)m.target=null;
   act(m,dt);
+}
+function updTurret(t,dt){
+  t.life-=dt;t.atkCd-=dt;
+  if(t.life<=0){t.dead=true;burst(t.x,t.y,t.turret.color,10);return}
+  if(t.atkCd>0)return;
+  const o=t.turret;let b=null,bd=o.range;
+  for(const u of S.units){if(!isMob(u)||u.dead||u.team===t.team||u.kind==='turret')continue;const d=dist(t,u)-rad(u);if(d<bd){bd=d;b=u}}
+  if(b){t.atkCd=o.as;t.face=Math.atan2(b.y-t.y,b.x-t.x);homing(t,b,1200,()=>dealDamage(t.owner,b,o.dmg(t.owner),'dot',o.dtype),o.color,6)}
 }
 function updTower(tw,dt){
   if(tw.dead)return;tw.atkCd-=dt;tw.aggroT-=dt;
@@ -279,9 +364,13 @@ function updTower(tw,dt){
     homing(tw,t,1100,()=>{if(t.kind==='minion')dealDamage(tw,t,t.maxHp*MINION[t.type].towerCut,'auto','true');else dealDamage(tw,t,TUNE.towerDmg+TUNE.towerDmgPerMin*S.gameT/60,'auto','phys')},TCOL[tw.team],9)}
 }
 /* ---------- 物理 ---------- */
-export function clampPos(u){const r=rad(u);u.x=clamp(u.x,30,W-30);u.y=clamp(u.y,LT+r,LB-r)}
+export function clampPos(u){
+  const r=rad(u);u.x=clamp(u.x,30,W-30);u.y=clamp(u.y,LT+r,LB-r);
+  const c=u.cage; // 檻の中の2人は外へ出られない
+  if(c&&c.t>0){const dx=u.x-c.x,dy=u.y-c.y,d=Math.hypot(dx,dy),m=c.r-r;if(d>m&&d>0){u.x=c.x+dx/d*m;u.y=c.y+dy/d*m}}
+}
 function separate(){
-  const mov=S.units.filter(u=>!u.dead&&!isStruct(u)),st=S.units.filter(u=>isStruct(u)&&!u.dead);
+  const mov=S.units.filter(u=>!u.dead&&!isStruct(u)&&u.kind!=='turret'),st=S.units.filter(u=>(isStruct(u)||u.kind==='turret')&&!u.dead);
   for(let i=0;i<mov.length;i++){const a=mov[i];
     for(let j=i+1;j<mov.length;j++){const b=mov[j];const dx=b.x-a.x;if(dx>90||dx<-90)continue;const dy=b.y-a.y,d=Math.hypot(dx,dy),m=rad(a)+rad(b)-4;
       if(d<m&&d>.01){const push=(m-d)/2,nx=dx/d,ny=dy/d;const wa=a.dash?0:b.dash?1:a.kind==='hero'&&b.kind==='minion'?.25:b.kind==='hero'&&a.kind==='minion'?.75:.5;a.x-=nx*push*2*wa;a.y-=ny*push*2*wa;b.x+=nx*push*2*(1-wa);b.y+=ny*push*2*(1-wa)}}
@@ -302,7 +391,8 @@ export function update(dt){
   }
   for(const h of S.HER)addGold(h,GOLD.perSec*dt);
   for(const u of S.units){
-    if(u.stunT>0)u.stunT-=dt;if(u.rootT>0)u.rootT-=dt;
+    if(u.stunT>0)u.stunT-=dt;if(u.rootT>0)u.rootT-=dt;if(u.fearT>0)u.fearT-=dt;if(u.charmT>0)u.charmT-=dt;
+    for(const k in u.marks)if((u.marks[k].t-=dt)<=0)delete u.marks[k];
     if(u.slowT>0){u.slowT-=dt;if(u.slowT<=0)u.slowA=0}
     if(u.burn&&!u.dead){const b=u.burn;b.tick-=dt;if(b.tick<=0){b.tick+=IGNITE.duration/IGNITE.ticks;if(--b.left<=0)u.burn=null;dealDamage(b.src,u,b.dmg,'dot','true')}}
     if(u.woundT>0)u.woundT-=dt;if(u.chillT>0)u.chillT-=dt;if(u.stasisT>0)u.stasisT-=dt;
@@ -311,20 +401,27 @@ export function update(dt){
     if(u.shieldT>0){u.shieldT-=dt;if(u.shieldT<=0)u.shield=0}
     for(let i=u.buffs.length-1;i>=0;i--){u.buffs[i].t-=dt;if(u.buffs[i].t<=0)u.buffs.splice(i,1)}
   }
-  for(const u of S.units.slice()){if(u.dead&&u.kind!=='hero')continue;if(u.kind==='hero')updHero(u,dt);else if(u.kind==='minion')updMinion(u,dt);else if(u.kind==='tower')updTower(u,dt)}
+  for(const u of S.units.slice()){if(u.dead&&u.kind!=='hero')continue;if(u.kind==='hero')updHero(u,dt);else if(u.kind==='minion')updMinion(u,dt);else if(u.kind==='tower')updTower(u,dt);else if(u.kind==='turret')updTurret(u,dt)}
   for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];
     if(p.kind==='home'){const t=p.tgt;if(t.dead){S.projs.splice(i,1);continue}const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),s=p.speed*dt;if(d<=s+rad(t)*.5){S.projs.splice(i,1);p.onHit();continue}p.x+=dx/d*s;p.y+=dy/d*s;continue}
-    const s=Math.hypot(p.vx,p.vy)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.left-=s;let done=p.left<=0;
+    const s=Math.hypot(p.vx,p.vy)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.left-=s;let done=false;
+    if(p.left<=0){if(p.o.boomerang&&!p.back){p.back=true;p.hit.clear();p.left=1e9}else done=true}
+    if(p.back){ // 往復する弾：持ち主のもとへ戻る
+      const o=p.src,dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1;
+      if(o.dead||d<40)done=true;else{p.vx=dx/d*p.o.speed;p.vy=dy/d*p.o.speed}
+    }
+    if(p.o.allyHeal)for(const u of S.HER)if(u.team===p.team&&u!==p.src&&!u.dead&&!p.hit.has(u)&&Math.hypot(u.x-p.x,u.y-p.y)<rad(u)+p.o.w/2){p.hit.add(u);heal(u,p.o.allyHeal,p.src)}
     if(Math.random()<.5)S.parts.push({x:p.x,y:p.y,vx:0,vy:0,life:.2,max:.2,color:p.o.color,size:p.o.w*.25});
     for(const u of S.units){if(done)break;if(u.dead||u.team===p.team||isStruct(u)||p.hit.has(u))continue;if(p.o.heroOnly&&u.kind!=='hero')continue;
       if(Math.hypot(u.x-p.x,u.y-p.y)<rad(u)+p.o.w/2){p.hit.add(u);dealDamage(p.src,u,p.o.dmg,'skill',p.o.dtype);skillHit(p.src,u,p.o);if(p.o.onHit)p.o.onHit(u);burst(p.x,p.y,p.o.color,8);if(!p.o.pierce)done=true}}
     if(done)S.projs.splice(i,1);
   }
   for(let i=S.aoes.length-1;i>=0;i--){const a=S.aoes[i];a.t-=dt;if(a.t<=0){trigAoe(a);a.ticks--;if(a.ticks>0)a.t=a.o.interval;else S.aoes.splice(i,1)}}
+  updateMech(dt);
   separate();
   for(const u of S.units){u.vx=(u.x-u.px)/dt;u.vy=(u.y-u.py)/dt}
   for(const r of S.relics){if(r.t>S.gameT)continue;for(const h of S.HER)if(!h.dead&&Math.hypot(h.x-r.x,h.y-r.y)<rad(h)+22){heal(h,h.maxHp*.18);h.mp=Math.min(h.maxMp,h.mp+h.maxMp*.15);r.t=S.gameT+40;burst(r.x,r.y,'#7dffb0',18);break}}
   for(let i=S.parts.length-1;i>=0;i--){const p=S.parts[i];p.life-=dt;if(p.life<=0){S.parts.splice(i,1);continue}if(p.vx!==undefined){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92}}
   for(let i=S.texts.length-1;i>=0;i--){const t=S.texts[i];t.life-=dt;t.y-=40*dt;if(t.life<=0)S.texts.splice(i,1)}
-  S.units=S.units.filter(u=>!(u.dead&&u.kind==='minion'));
+  S.units=S.units.filter(u=>!(u.dead&&(u.kind==='minion'||u.kind==='turret')));
 }

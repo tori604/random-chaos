@@ -46,6 +46,11 @@ function makeHero(u){
     orbit:[],
   };
   fx.root.rotation.x=fx.mark.rotation.x=Math.PI/2;
+  // 恐怖・魅了・刻印・屋敷の守り
+  fx.fear=mesh(GEO.octa,flat('#b06bff',.9,true),9,12,9,0,0,0,root);
+  fx.charm=mesh(GEO.sphere,flat('#ff7ab8',.9,true),9,9,9,0,0,0,root);
+  fx.markf=mesh(GEO.octa,mat('#ff9ec7',.9),6,6,6,0,0,0,root);
+  fx.guard=mesh(GEO.ring,flat('#ffe6a8',.8,true),1,1,1,0,1.2,0,root);
   for(let i=0;i<3;i++){const a=i*2.094;mesh(GEO.octa,mat('#ffe066',.8),5,5,5,Math.cos(a)*17,0,Math.sin(a)*17,fx.stun)}
   fx.stun.position.y=80;root.add(fx.stun);
   // 燃えている炎と、疾駆の残像
@@ -71,6 +76,11 @@ function makeHero(u){
     fx.root.visible=u.rootT>0;fx.root.scale.setScalar(r+4);
     fx.mark.visible=!!S.player&&S.player.mark===u&&S.player.markT>0;fx.mark.scale.setScalar(r+14);fx.mark.rotation.z=S.gameT*4;
     fx.stun.visible=u.stunT>0;fx.stun.rotation.y=S.gameT*5;fx.stun.position.y=r*3+8;
+    const top=r*3+24;
+    fx.fear.visible=u.fearT>0;fx.fear.position.y=top;fx.fear.rotation.y=S.gameT*6;
+    fx.charm.visible=u.charmT>0;fx.charm.position.y=top;fx.charm.scale.setScalar(9+Math.sin(S.gameT*10)*1.5);
+    fx.markf.visible=Object.keys(u.marks).length>0;fx.markf.position.y=top+10;fx.markf.rotation.y=S.gameT*3;
+    fx.guard.visible=!!u.guard;if(u.guard)fx.guard.scale.set(u.guard.r,1,u.guard.r);
     fx.burn.visible=!!u.burn;fx.burn.scale.setScalar(s);
     if(u.burn)fx.burn.children.forEach((f,i)=>{const k=.6+.4*Math.abs(Math.sin(S.gameT*13+i*2));f.scale.set(7,24*k,7);f.position.y=12*k+4});
     fx.ghost.visible=u.buffs.some(b=>b.m.ghost);fx.ghost.scale.setScalar(s);
@@ -79,6 +89,16 @@ function makeHero(u){
   }};
 }
 
+function makeTurret(u){
+  const root=new THREE.Group(),col=u.turret.color,head=new THREE.Group();
+  mesh(GEO.disc,flat('#000000',.3),24,1,24,0,.7,0,root);
+  mesh(GEO.cyl8,mat('#4a5578'),20,12,20,0,6,0,root);
+  head.position.y=20;root.add(head);
+  mesh(GEO.sphere,mat(col,.4),12,10,12,0,0,0,head);
+  mesh(GEO.cyl,mat('#c9d1de'),3.5,22,3.5,11,0,0,head).rotation.z=Math.PI/2;
+  mesh(GEO.ring,flat(TCOL[u.team],.9),22,1,22,0,1.4,0,root);
+  return {root,update(u){root.visible=!u.dead;root.position.set(u.x,0,u.y);head.rotation.y=-(u.face||0)}};
+}
 function makeMinion(u){
   const root=new THREE.Group(),body=new THREE.Group();
   root.add(body);
@@ -153,7 +173,7 @@ export function buildUnits(scene){
       seen.add(u.id);
       let v=views.get(u.id);
       if(!v){
-        v=isStruct(u)?makeStruct(u):u.kind==='hero'?makeHero(u):makeMinion(u);
+        v=isStruct(u)?makeStruct(u):u.kind==='hero'?makeHero(u):u.kind==='turret'?makeTurret(u):makeMinion(u);
         views.set(u.id,v);scene.add(v.root);
       }
       v.update(u);

@@ -3,7 +3,7 @@ import { W, LT, LB, TCOL, TNAME, clamp, S, mouse } from './state.js';
 import { viewRangeX } from './render/scene.js';
 import { TIERC } from './augments.js';
 import { AD, AP, SP, hasMana, effMS, effAS, isStruct } from './util.js';
-import { xpNeed, cdOf, costOf } from './combat.js';
+import { xpNeed, cdOf, costOf, hpCostOf } from './combat.js';
 import { spellOf } from './spells.js';
 import { drawSpellIcon } from './spellIcons.js';
 import { ITEMS, ACTIVE, TIER_COLOR, itemDesc } from './items.js';
@@ -45,7 +45,7 @@ export function drawHUD(){
   ctx.fillStyle='#10162a';ctx.font='800 36px "Shippori Mincho",serif';ctx.textAlign='center';ctx.fillText(h.def.glyph,pcx,pcy+2);
   ctx.beginPath();ctx.arc(pcx+pr*.75,pcy+pr*.75,13,0,7);ctx.fillStyle='#10162a';ctx.fill();ctx.strokeStyle='#f3d27e';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#f3d27e';ctx.font='800 12px sans-serif';ctx.fillText(h.level,pcx+pr*.75,pcy+pr*.75);
   const ax=px+110;let x=ax;
-  for(const k of ['Q','W','E','R']){const ab=h.def.ab[k];slot(x,py+10,s,k,ab.name,h.cds[k],cdOf(h,k),k==='R'&&h.level<6,k==='R'&&h.level<6?'Lv6':'',null,h.mp<costOf(h,k));x+=s+gap}
+  for(const k of ['Q','W','E','R']){const ab=h.def.ab[k];slot(x,py+10,s,k,ab.name,h.cds[k],cdOf(h,k),k==='R'&&h.level<6,k==='R'&&h.level<6?'Lv6':'',null,h.mp<costOf(h,k)||(hpCostOf(h,k)>0&&h.hp<=hpCostOf(h,k)));x+=s+gap}
   x+=6;
   for(const k of ['D','F']){
     const sp=spellOf(h,k),id=h.spells[k==='D'?0:1],again=id==='snowball'&&h.markT>0;
@@ -76,7 +76,7 @@ export function drawHUD(){
   ctx.fillStyle='#fff';ctx.font='700 12px sans-serif';ctx.textAlign='center';ctx.fillText(`${Math.ceil(h.hp)} / ${Math.round(h.maxHp)}`+(h.shield>0?`  (+${Math.round(h.shield)})`:''),bx+bw/2,by+8);
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by+19,bw,12);
   if(hasMana(h)){ctx.fillStyle='#3d7bff';ctx.fillRect(bx,by+19,bw*h.mp/h.maxMp,12);ctx.fillStyle='#fff';ctx.font='700 10px sans-serif';ctx.fillText(`${Math.floor(h.mp)} / ${Math.round(h.maxMp)}`,bx+bw/2,by+25)}
-  else{ctx.fillStyle='#6b789c';ctx.font='700 10px sans-serif';ctx.fillText('リソースなし',bx+bw/2,by+25)}
+  else{ctx.fillStyle='#6b789c';ctx.font='700 10px sans-serif';ctx.fillText(h.def.hpCost?'体力を消費してスキルを使う':'リソースなし',bx+bw/2,by+25)}
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by+35,bw,6);ctx.fillStyle='#b48cff';ctx.fillRect(bx,by+35,bw*(h.level>=18?1:h.xp/xpNeed(h.level)),6);
   // ステータスとオーグメント（左下）
   if(CW>820){const sx=12,pct=v=>Math.round(v*100)+'%',lines=[['攻撃力',Math.round(AD(h))],['魔力',Math.round(AP(h))],['攻撃速度',effAS(h).toFixed(2)],['物理防御',Math.round(h.armor)],['魔法防御',Math.round(h.mr)],['移動速度',Math.round(effMS(h))],['ヘイスト',Math.round(h.s.haste)]];
@@ -93,7 +93,7 @@ export function drawHUD(){
   if(CW>820){hudRect(mx,my,mw,mh,8);ctx.fillStyle='rgba(10,16,32,.9)';ctx.fill();ctx.strokeStyle='#33457a';ctx.stroke();
     const X=v=>mx+6+(mw-12)*v/W,Y=v=>my+6+(mh-12)*(v-LT)/(LB-LT);
     ctx.fillStyle='#4b5b80';ctx.fillRect(X(0),Y(LT),mw-12,mh-12);
-    for(const u of S.units){if(u.dead&&!isStruct(u))continue;ctx.fillStyle=u.dead?'#2a3248':TCOL[u.team];
+    for(const u of S.units){if((u.dead&&!isStruct(u))||u.kind==='turret')continue;ctx.fillStyle=u.dead?'#2a3248':TCOL[u.team];
       if(isStruct(u)){const z=u.kind==='core'?9:6;ctx.fillRect(X(u.x)-z/2,Y(u.y)-z/2,z,z)}else if(u.kind==='minion'){const z=u.type==='cannon'?4:2;ctx.fillRect(X(u.x)-z/2,Y(u.y)-z/2,z,z)}
       else{ctx.beginPath();ctx.arc(X(u.x),Y(u.y),u===S.player?4.5:3.5,0,7);ctx.fill();if(u===S.player){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}}}
     const [vx0,vx1]=viewRangeX();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.strokeRect(X(Math.max(0,vx0)),my+3,X(Math.min(W,vx1))-X(Math.max(0,vx0)),mh-6)}
@@ -108,7 +108,7 @@ export function drawHUD(){
     ctx.font='13px "Zen Kaku Gothic New",sans-serif';const tw=280,lines=wrap(desc,tw-24),th=46+lines.length*18,tx=clamp(S.hover.x-tw/2+S.hover.w/2,8,CW-tw-8),ty=S.hover.y-th-10;
     rr(tx,ty,tw,th,8);ctx.fillStyle='rgba(8,12,26,.96)';ctx.fill();ctx.strokeStyle='#f3d27e';ctx.stroke();
     ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 15px "Zen Kaku Gothic New",sans-serif';ctx.fillText(`${name}`,tx+12,ty+18);
-    ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.textAlign='right';ctx.fillText(cd===null?'':(cost?`マナ ${cost}　`:'')+`CD ${cd}秒`,tx+tw-12,ty+18);
+    ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.textAlign='right';ctx.fillText(cd===null?'':(cost?`マナ ${cost}　`:'')+(h.def.hpCost&&k!=='D'&&k!=='F'?`体力 ${Math.round((h.def.ab[k].cost||0)*100)}%　`:'')+`CD ${cd}秒`,tx+tw-12,ty+18);
     ctx.textAlign='left';ctx.fillStyle='#d6def3';ctx.font='13px "Zen Kaku Gothic New",sans-serif';lines.forEach((l,i)=>ctx.fillText(l,tx+12,ty+42+i*18))}
   if(S.amode){ctx.fillStyle='#ffb37d';ctx.font='700 13px sans-serif';ctx.textAlign='center';ctx.fillText('攻撃移動：左クリックで地点を指定（右クリックで通常の移動に戻る）',CW/2,py-14)}
   // 死亡

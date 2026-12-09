@@ -34,6 +34,7 @@ export function drawOverlay(){
     if(!p||p.x<-100||p.x>CW+100||p.y<-60||p.y>CH+60)continue;
     const ally=!!me&&u.team===me.team;
     if(u.kind==='minion'){const mw=(u.type==='cannon'?52:32)*k;hpBar(u,p.x-mw/2,p.y-4,mw,u.type==='cannon'?6:4,ally?'#6fb6ff':'#ff7676');continue}
+    if(u.kind==='turret'){hpBar(u,p.x-18*k,p.y-4,36*k,4,ally?'#6fb6ff':'#ff7676');continue}
     if(isStruct(u)){
       const w=(u.kind==='core'?120:90)*k;hpBar(u,p.x-w/2,p.y-10,w,u.kind==='core'?10:8,ally?'#4aa3ff':'#ff5a5a');
       if(u.kind==='tower'&&!isProtected(u)&&!towerCovered(u))guardIcon(p.x,p.y-30);

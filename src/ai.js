@@ -138,9 +138,15 @@ function botAbilities(h,t,nd,defensive){
         break;
       case 'selfDef':if(t&&nd<520&&hpP<.75)fire={x:h.x,y:h.y};break;
       case 'dash':if(!defensive&&t&&nd<ai.range&&nd>140&&hpP>.45&&!enemyTowerAt(h.team,t.x,t.y,0))fire={x:t.x,y:t.y};break;
-      case 'escape':if(t&&nd<380&&hpP<.45){const dir=h.team?1:-1;fire={x:h.x+dir*300,y:h.y+rnd(-100,100)}}break;
+      case 'escape':if(t&&nd<380&&hpP<.45){const dir=(h.team?1:-1)*(ai.invert?-1:1);fire={x:h.x+dir*300,y:h.y+rnd(-100,100)}}break;
       case 'buff':if(!defensive&&t&&nd<ai.range)fire={x:h.x,y:h.y};break;
       case 'allyBuff':if(t&&nd<700)fire={x:h.x,y:h.y};break;
+      case 'ally':{
+        // いちばん傷ついた味方英雄（敵が近いときだけ）。ai.self=false なら自分以外
+        let b=null,bh=ai.hp??.75;
+        if(nd<1000)for(const a of S.HER)if(a.team===h.team&&!a.dead&&dist(a,h)<ai.range&&(ai.self!==false||a!==h)){const r=a.hp/a.maxHp;if(r<bh){bh=r;b=a}}
+        if(b)fire={x:b.x,y:b.y};
+        break}
       case 'heal':{const low=S.HER.some(a=>a.team===h.team&&!a.dead&&dist(a,h)<ai.range&&a.hp/a.maxHp<(ai.ult?.45:.65));if(low)fire={x:h.x,y:h.y};break}
     }
     if(fire&&castAbility(h,k,fire.x,fire.y))return true;

@@ -2,18 +2,21 @@ import { W, dist, S, DIFF, TUNE } from './state.js';
 
 /* ---------- ユーティリティ ---------- */
 export const rad=u=>u.r*(1+bsum(u,'size'));
-function bsum(u,k){let s=0;for(const b of u.buffs)if(b.m[k])s+=b.m[k];return s}
+export function bsum(u,k){let s=0;for(const b of u.buffs)if(b.m[k])s+=b.m[k];return s}
 const botMul=h=>h.isPlayer?1:DIFF[S.diff].dmg;
 export const AD=h=>h.s.ad*(1+bsum(h,'ad'))*botMul(h);
 export const AP=h=>h.s.ap*(1+bsum(h,'ap'))*botMul(h);
 // スキルの威力。魔法の英雄は魔力。物理の英雄は攻撃力に、レベルによる補正を足した値
 export function SP(h){
   const d=h.def;
-  if(d.dmgType==='magic')return AP(h);
-  return AD(h)+(d.curve[0]-d.ad+(d.curve[1]-d.adg)*(h.level-1))*botMul(h);
+  const mul=h.powMul||1; // アンコールの間は1.5倍
+  if(d.dmgType==='magic')return AP(h)*mul;
+  return (AD(h)+(d.curve[0]-d.ad+(d.curve[1]-d.adg)*(h.level-1))*botMul(h))*mul;
 }
 export const hasMana=h=>h.def.mp>0;
-export function effMS(u){let ms=(u.kind==='hero'?u.s.ms:u.ms)*(1+bsum(u,'ms'));if(u.slowT>0)ms*=1-u.slowA;return ms}
+// 英雄・ミニオン・砲台（スキルや範囲の対象になるもの）
+export const isMob=u=>u.kind==='hero'||u.kind==='minion'||u.kind==='turret';
+export function effMS(u){let ms=(u.kind==='hero'?u.s.ms:u.ms)*(1+bsum(u,'ms')+(u.huntOn?bsum(u,'hunt'):0));if(u.slowT>0)ms*=1-u.slowA;return ms}
 export function effAS(u){return Math.min(2.5,(u.kind==='hero'?u.s.as:u.as)*(1+bsum(u,'as'))*(u.chillT>0?.8:1))}
 // 英雄の通常攻撃は、アイテムや強化で伸びてもタワーの射程まで
 export const attackRange=u=>u.kind==='hero'?Math.min(TUNE.towerRange,u.s.range+bsum(u,'range')):u.range;
