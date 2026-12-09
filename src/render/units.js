@@ -84,7 +84,15 @@ function makeMinion(u){
   root.add(body);
   const col=u.team?'#c94a4a':'#3b7fd1',r=u.r;
   mesh(GEO.disc,flat('#000000',.3),r*1.1,1,r*1.1,0,.7,0,root);
-  if(u.type==='caster'){
+  if(u.type==='cannon'){
+    // 隊長：大きな車台に大砲と旗
+    mesh(GEO.box,mat(col),r*1.7,r*.9,r*1.5,0,r*.75,0,body);
+    for(const z of [-r*.85,r*.85])mesh(GEO.cyl,mat('#2a3248'),r*.55,r*.25,r*.55,0,r*.55,z,body).rotation.x=Math.PI/2;
+    mesh(GEO.cyl,mat('#c9d1de'),r*.32,r*1.9,r*.32,r*.9,r*1.4,0,body).rotation.z=-Math.PI/2+.18;
+    mesh(GEO.sphere,mat('#e7f0ff'),r*.4,r*.4,r*.4,-r*.35,r*1.6,0,body);
+    mesh(GEO.cyl,mat('#d9c08a'),2,r*2.2,2,-r*.8,r*2,0,body);
+    mesh(GEO.box,mat('#f3d27e',.5),r*.9,r*.55,3,-r*1.25,r*2.8,0,body);
+  }else if(u.type==='caster'){
     mesh(GEO.cone,mat(col),r,r*1.9,r,0,r*.95,0,body);
     mesh(GEO.sphere,mat('#e7f0ff'),r*.45,r*.45,r*.45,0,r*2,0,body);
     mesh(GEO.octa,mat(TCOL[u.team],.8),4,6,4,r*.8,r*1.5,r*.6,body);

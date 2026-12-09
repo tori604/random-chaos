@@ -26,10 +26,11 @@ for (let i = 0; i < N; i++) {
       if (++n % 1800 === 0) { await frame(); await frame(); } // 描画も通す
     }
     const core = g.units.find(u => u.kind === 'core' && u.dead);
-    return { min: +(g.state.gameT / 60).toFixed(1), winner: core ? (core.team ? '青' : '赤') : '未決着', score: g.state.score.join('-') };
+    const avg = f => Math.round(g.HER.reduce((s, h) => s + f(h), 0) / g.HER.length);
+    return { cs: avg(h => h.cs), gold: avg(h => h.earned), min: +(g.state.gameT / 60).toFixed(1), winner: core ? (core.team ? '青' : '赤') : '未決着', score: g.state.score.join('-') };
   }, LIMIT);
   results.push(r);
-  console.log(String(i + 1).padStart(2), `${r.winner}  ${r.min}分  ${r.score}`);
+  console.log(String(i + 1).padStart(2), `${r.winner}  ${r.min}分  ${r.score}  平均CS ${r.cs}  平均獲得 ${r.gold}G`);
 }
 await browser.close();
 

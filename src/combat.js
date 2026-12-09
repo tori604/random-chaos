@@ -5,11 +5,12 @@ import { playerCtl } from './input.js';
 import { botCtl } from './ai.js';
 import { spellOf, IGNITE } from './spells.js';
 import { endGame } from './ui.js';
+import { GOLD, addGold, minionGold, heroGold, towerPlates, towerGold } from './economy.js';
 
 /* ---------- 生成 ---------- */
 function mkUnit(o){const u=Object.assign({id:++S.uid,x:0,y:0,vx:0,vy:0,r:16,hp:100,maxHp:100,armor:0,mr:0,dead:false,team:0,shield:0,shieldT:0,stunT:0,rootT:0,slowT:0,slowA:0,buffs:[],dmgBy:{},atkCd:0,target:null,moveTo:null,face:0},o);S.units.push(u);return u}
 export function mkHero(def,team,isPlayer,slot){
-  const h=mkUnit({kind:'hero',def,team,isPlayer,name:def.name,level:3,xp:0,r:def.r,cds:{Q:0,W:0,E:0,R:0,D:0,F:0},spells:['flash','snowball'],burn:null,
+  const h=mkUnit({kind:'hero',def,team,isPlayer,name:def.name,level:3,xp:0,gold:GOLD.start,earned:GOLD.start,cs:0,streak:0,deathStreak:0,r:def.r,cds:{Q:0,W:0,E:0,R:0,D:0,F:0},spells:['flash','snowball'],burn:null,
     mp:0,mods:{hp:0,hpPct:0,mp:0,ad:0,adPct:0,ap:0,apPct:0,as:0,ms:0,haste:0,ls:0,omni:0,armor:0,mr:0,crit:0,armorPen:0,magicPen:0,magicPenFlat:0,tenacity:0,hpRegenPct:0,mpRegenPct:0,costMul:1,size:1,rcd:1,range:0},flags:{},augs:[],k:0,d:0,a:0,
     respawnT:0,autoCount:0,aiT:Math.random()*.2,mark:null,markT:0,augT:{},orbA:0,orbHit:{},laneOff:rnd(-110,110),face:team?Math.PI:0});
   h.x=team?W-150:150;h.y=MIDY+(slot-2)*60;computeStats(h,true);h.hp=h.maxHp;h.mp=h.maxMp;S.HER.push(h);return h;
@@ -30,12 +31,18 @@ export function computeStats(h,init){
   h.r=d.r*m.size;h.maxHp=mx;h.maxMp=mana?grow(d.mp,d.mpg)+m.mp:0;
   if(!init&&!h.dead){h.hp=Math.min(mx,h.hp+Math.max(0,mx-old));h.mp=Math.min(h.maxMp,h.mp+Math.max(0,h.maxMp-oldMp))}
 }
+// 前衛（騎士）・後衛（魔導士）・大砲（隊長）。towerCut は塔の1発で減る体力の割合
+const MINION={
+  melee:{hp:480,dmg:14,range:80,as:.8,armor:10,r:17,xp:32,towerCut:.45},
+  caster:{hp:300,dmg:24,range:360,as:.7,armor:0,r:14,xp:26,towerCut:.45},
+  cannon:{hp:900,dmg:45,range:400,as:.7,armor:15,r:23,xp:60,towerCut:.22},
+};
 function mkMinion(team,type,x,y){
-  const sc=1+.08*S.gameT/60,melee=type==='melee';
-  const hp=(melee?480:300)*sc;
-  return mkUnit({kind:'minion',type,team,x:x??(team?W-760:760),y:y??MIDY+rnd(-70,70),laneY:MIDY+rnd(-90,90),r:melee?17:14,maxHp:hp,hp,dmg:(melee?14:24)*sc,range:melee?80:360,as:melee?.8:.7,ms:305,armor:melee?10:0,aiT:0});
+  const sc=1+.08*S.gameT/60,m=MINION[type];
+  const hp=m.hp*sc;
+  return mkUnit({kind:'minion',type,team,x:x??(team?W-760:760),y:y??MIDY+rnd(-70,70),laneY:MIDY+rnd(-90,90),r:m.r,maxHp:hp,hp,dmg:m.dmg*sc,range:m.range,as:m.as,ms:305,armor:m.armor,aiT:0});
 }
-export function mkTower(team,x,tier){return mkUnit({kind:'tower',team,x,y:MIDY,r:38,maxHp:4600,hp:4600,armor:60,mr:60,range:420,tier,aggroT:0})}
+export function mkTower(team,x,tier){return mkUnit({kind:'tower',team,x,y:MIDY,r:38,maxHp:4600,hp:4600,armor:60,mr:60,range:420,plates:0,tier,aggroT:0})}
 export function mkCore(team,x){return mkUnit({kind:'core',team,x,y:MIDY,r:62,maxHp:6000,hp:6000,armor:40,mr:40})}
 /* ---------- 効果 ---------- */
 // 行動妨害はここを通す（行動妨害耐性で時間が短くなる）
@@ -95,6 +102,7 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
   }
   if(d>.5&&(src===S.player||t===S.player))addText(t.x+rnd(-10,10),t.y-rad(t)-12,Math.round(d)+(crit?'！':''),t===S.player?'#ff7b7b':dtype==='magic'?'#d3b4ff':dtype==='true'?'#ffffff':'#ffd27a',crit?22:kind==='auto'?14:16);
   if(t.kind==='hero'&&t.flags.undying&&t.hp>0&&t.hp<t.maxHp*.3&&(t.augT.undying||0)<=S.gameT){t.augT.undying=S.gameT+45;shieldU(t,t.maxHp*.35,3);burst(t.x,t.y,'#9fe8ff',18);ring(t.x,t.y,'#9fe8ff',80)}
+  if(t.kind==='tower')towerPlates(t);
   if(t.hp<=0)kill(t,src);
   return d;
 }
@@ -108,18 +116,21 @@ function kill(t,src){
   if(!killer&&t.lastHeroHit&&S.gameT-t.lastHeroHit.t<10&&t.lastHeroHit.h.team!==t.team)killer=t.lastHeroHit.h;
   if(t.kind==='minion'){
     burst(t.x,t.y,TCOL[t.team],8);
-    for(const h of S.HER)if(h.team!==t.team&&!h.dead&&dist(h,t)<1000)gainXp(h,t.type==='melee'?32:26);
+    for(const h of S.HER)if(h.team!==t.team&&!h.dead&&dist(h,t)<1000)gainXp(h,MINION[t.type].xp);
+    minionGold(t,src);
   }else if(t.kind==='hero'){
     t.d++;t.respawnT=6+t.level*1.4;t.shield=0;t.buffs=[];t.dash=null;t.target=null;t.moveTo=null;t.mark=null;t.markT=0;t.burn=null;
     S.score[1-t.team]++;burst(t.x,t.y,t.def.color,30);
     const assists=S.HER.filter(h=>h.team!==t.team&&h!==killer&&t.dmgBy[h.id]&&S.gameT-t.dmgBy[h.id]<10);
     if(killer){killer.k++;gainXp(killer,220+25*t.level);onTakedown(killer)}
     for(const a of assists){a.a++;gainXp(a,130+10*t.level);onTakedown(a)}
+    heroGold(t,killer,assists);
     t.dmgBy={};
     pushFeed(killer?killer.name:'砲撃',1-t.team,t.name,t.team,'撃破');
   }else{
     burst(t.x,t.y,TCOL[t.team],60);ring(t.x,t.y,TCOL[t.team],300);
     for(const h of S.HER)if(h.team!==t.team)gainXp(h,150);
+    if(t.kind==='tower')towerGold(t,src);
     pushFeed(TNAME[1-t.team]+'チーム',1-t.team,t.kind==='core'?'コア':'タワー',t.team,'破壊');
     if(t.kind==='core')later(1.2,()=>endGame(1-t.team));
   }
@@ -224,7 +235,7 @@ function updTower(tw,dt){
   if(!tw.target){let b=null,bd=1e9;for(const u of S.units)if(u.kind==='minion'&&u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}
     if(!b)for(const u of S.HER)if(u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}tw.target=b}
   if(tw.target&&tw.atkCd<=0){tw.atkCd=.9;const t=tw.target;
-    homing(tw,t,1100,()=>{if(t.kind==='minion')dealDamage(tw,t,t.maxHp*.45,'auto','true');else dealDamage(tw,t,200+16*S.gameT/60,'auto','phys')},TCOL[tw.team],9)}
+    homing(tw,t,1100,()=>{if(t.kind==='minion')dealDamage(tw,t,t.maxHp*MINION[t.type].towerCut,'auto','true');else dealDamage(tw,t,200+16*S.gameT/60,'auto','phys')},TCOL[tw.team],9)}
 }
 /* ---------- 物理 ---------- */
 export function clampPos(u){const r=rad(u);u.x=clamp(u.x,30,W-30);u.y=clamp(u.y,LT+r,LB-r)}
@@ -242,7 +253,13 @@ export function update(dt){
   S.gameT+=dt;
   for(const u of S.units){u.px=u.x;u.py=u.y}
   for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
-  if(S.gameT>=S.nextWave){S.nextWave+=25;for(const tm of [0,1])for(let i=0;i<6;i++){const melee=i<3;later(i*.35,()=>{if(!S.over)mkMinion(tm,melee?'melee':'caster')})}}
+  if(S.gameT>=S.nextWave){
+    S.nextWave+=25;S.wave++;
+    // 3ウェーブに1回、大砲ミニオンが加わる
+    const types=['melee','melee','melee',...(S.wave%3===0?['cannon']:[]),'caster','caster','caster'];
+    for(const tm of [0,1])types.forEach((type,i)=>later(i*.35,()=>{if(!S.over)mkMinion(tm,type)}));
+  }
+  for(const h of S.HER)addGold(h,GOLD.perSec*dt);
   for(const u of S.units){
     if(u.stunT>0)u.stunT-=dt;if(u.rootT>0)u.rootT-=dt;
     if(u.slowT>0){u.slowT-=dt;if(u.slowT<=0)u.slowA=0}

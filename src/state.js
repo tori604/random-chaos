@@ -11,7 +11,7 @@ export const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.
 // 試合中に差し替わる値は、すべて S の中に置く
 export const S={
   units:[],HER:[],projs:[],aoes:[],parts:[],texts:[],timers:[],relics:[],feed:[],
-  player:null,gameT:0,running:false,paused:false,over:false,score:[0,0],nextWave:4,uid:0,
+  player:null,gameT:0,running:false,paused:false,over:false,score:[0,0],nextWave:4,wave:0,uid:0,
   pendingAug:0,augOpen:false,augRerolls:3,diff:1,amode:false,showScore:false,
   hudSlots:[],hudRects:[],hover:null,
 };

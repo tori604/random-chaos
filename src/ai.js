@@ -74,7 +74,9 @@ function botThink(h){
     if(u.dead||u.team===h.team||u.kind==='hero')continue;
     if(isStruct(u)&&(isProtected(u)||!towerCovered(u)&&u.kind==='tower'))continue;
     const tw=enemyTowerAt(h.team,u.x,u.y,0);if(tw&&!towerCovered(tw)&&u!==tw)continue;
-    let d=dist(h,u)-rad(u);if(u.kind==='minion'&&u.hp<AD(h)*1.2)d-=120;
+    let d=dist(h,u)-rad(u);
+    // とどめを刺せるミニオンを最優先（大砲は特に）
+    if(u.kind==='minion'&&u.hp<AD(h)*100/(100+u.armor)*1.15)d-=u.type==='cannon'?600:400;
     if(d<bd){bd=d;best=u}
   }
   if(best){h.target=best;h.moveTo=null}

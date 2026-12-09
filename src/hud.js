@@ -48,6 +48,10 @@ export function drawHUD(){
     const sp=spellOf(h,k),id=h.spells[k==='D'?0:1],again=id==='snowball'&&h.markT>0;
     slot(x,py+10,s,k,sp.name,again?0:h.cds[k],sp.cd,false,again?'飛びつく '+h.markT.toFixed(1):'',id);x+=s+gap;
   }
+  // 所持ゴールド
+  ctx.font='800 15px sans-serif';ctx.textAlign='center';
+  const gt=`${Math.floor(h.gold)} G`,gw=ctx.measureText(gt).width+22;
+  hudRect(px+pw+8,py+ph-30,gw,30,8);ctx.fillStyle='rgba(10,16,32,.9)';ctx.fill();ctx.fillStyle='#ffd54a';ctx.fillText(gt,px+pw+8+gw/2,py+ph-15);
   const bx=ax,bw=pw-(ax-px)-14,by=py+s+20;
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,bw,16);const tot=Math.max(h.maxHp,h.hp+h.shield);
   ctx.fillStyle='#4fcf6a';ctx.fillRect(bx,by,bw*h.hp/tot,16);if(h.shield>0){ctx.fillStyle='#eef4ff';ctx.fillRect(bx+bw*h.hp/tot,by,bw*h.shield/tot,16)}
@@ -72,7 +76,7 @@ export function drawHUD(){
     const X=v=>mx+6+(mw-12)*v/W,Y=v=>my+6+(mh-12)*(v-LT)/(LB-LT);
     ctx.fillStyle='#4b5b80';ctx.fillRect(X(0),Y(LT),mw-12,mh-12);
     for(const u of S.units){if(u.dead&&!isStruct(u))continue;ctx.fillStyle=u.dead?'#2a3248':TCOL[u.team];
-      if(isStruct(u)){const z=u.kind==='core'?9:6;ctx.fillRect(X(u.x)-z/2,Y(u.y)-z/2,z,z)}else if(u.kind==='minion'){ctx.fillRect(X(u.x)-1,Y(u.y)-1,2,2)}
+      if(isStruct(u)){const z=u.kind==='core'?9:6;ctx.fillRect(X(u.x)-z/2,Y(u.y)-z/2,z,z)}else if(u.kind==='minion'){const z=u.type==='cannon'?4:2;ctx.fillRect(X(u.x)-z/2,Y(u.y)-z/2,z,z)}
       else{ctx.beginPath();ctx.arc(X(u.x),Y(u.y),u===S.player?4.5:3.5,0,7);ctx.fill();if(u===S.player){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}}}
     const [vx0,vx1]=viewRangeX();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.strokeRect(X(Math.max(0,vx0)),my+3,X(Math.min(W,vx1))-X(Math.max(0,vx0)),mh-6)}
   // ツールチップ
@@ -98,5 +102,5 @@ function drawBoard(){
   for(const t of [0,1]){const cx=bx+14+t*bw/2,list=S.HER.filter(h=>h.team===t);ctx.textAlign='left';ctx.fillStyle=TCOL[t];ctx.font='800 16px sans-serif';ctx.fillText(`${TNAME[t]}チーム　${S.score[t]}キル`,cx,by+24);
     list.forEach((h,i)=>{const y=by+58+i*44;ctx.fillStyle=h.def.color;ctx.beginPath();ctx.arc(cx+14,y,14,0,7);ctx.fill();ctx.fillStyle='#10162a';ctx.font='800 14px serif';ctx.textAlign='center';ctx.fillText(h.def.glyph,cx+14,y+1);
       ctx.textAlign='left';ctx.fillStyle=h===S.player?'#f3d27e':'#fff';ctx.font='700 13px sans-serif';ctx.fillText(`${h.name}  Lv${h.level}`,cx+36,y-7);
-      ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.fillText(`${h.k}/${h.d}/${h.a}　${h.augs.map(a=>a.name).join('・')}`.slice(0,30),cx+36,y+10)})}
+      ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.fillText(`${h.k}/${h.d}/${h.a} CS${h.cs}　${h.augs.map(a=>a.name).join('・')}`.slice(0,30),cx+36,y+10)})}
 }
