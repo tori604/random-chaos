@@ -1,5 +1,5 @@
 import { LT, LB, MIDY, rnd, clamp, dist, S, DIFF } from './state.js';
-import { rad, AD, hasMana, attackRange, isStruct, fountainX, isProtected, nearestEnemy } from './util.js';
+import { rad, AD, hasMana, attackRange, isStruct, towerCovered, fountainX, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
 import { spellKey, IGNITE } from './spells.js';
 import { useItem, has } from './itemEffects.js';
@@ -7,7 +7,6 @@ import { ITEMS } from './items.js';
 
 /* ---------- ボットAI ---------- */
 function enemyTowerAt(team,x,y,pad){for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team!==team&&Math.hypot(tw.x-x,tw.y-y)<tw.range+(pad||0))return tw;return null}
-function towerCovered(tw){return S.units.some(m=>m.kind==='minion'&&!m.dead&&m.team!==tw.team&&dist(m,tw)<tw.range)}
 export function botCtl(h,dt){if(h.stasisT>0)return;h.aiT-=dt;if(h.aiT<=0){h.aiT=DIFF[S.diff].think+Math.random()*.08;botThink(h)}act(h,dt)}
 function aimAt(h,t,speed){const d=dist(h,t),k=speed?d/speed:0,acc=DIFF[S.diff].acc;return{x:t.x+t.vx*k*acc+rnd(-30,30)*(1-acc),y:t.y+t.vy*k*acc+rnd(-30,30)*(1-acc)}}
 // 下がる場所：いちばん前にある味方タワーの後ろ（タワーがなければコアの後ろ）

@@ -18,6 +18,8 @@ export function effAS(u){return Math.min(2.5,(u.kind==='hero'?u.s.as:u.as)*(1+bs
 // 英雄の通常攻撃は、アイテムや強化で伸びてもタワーの射程まで
 export const attackRange=u=>u.kind==='hero'?Math.min(TUNE.towerRange,u.s.range+bsum(u,'range')):u.range;
 export const isStruct=u=>u.kind==='tower'||u.kind==='core';
+// タワーの射程内に、攻める側のミニオンがいるか
+export function towerCovered(tw){return S.units.some(m=>m.kind==='minion'&&!m.dead&&m.team!==tw.team&&dist(m,tw)<tw.range+rad(m))}
 export const fountainX=t=>t?W-60:60;
 export function clampRange(h,x,y,m){const dx=x-h.x,dy=y-h.y,d=Math.hypot(dx,dy);return d<=m?{x,y}:{x:h.x+dx/d*m,y:h.y+dy/d*m}}
 export function isProtected(t){if(t.kind==='tower'&&t.tier===2)return S.units.some(u=>u.kind==='tower'&&u.team===t.team&&u.tier===1&&!u.dead);if(t.kind==='core')return S.units.some(u=>u.kind==='tower'&&u.team===t.team&&!u.dead);return false}

@@ -1,6 +1,6 @@
 // 3Dの上に重ねる2D表示：体力バー、名前、ダメージ数字、降る雪
-import { TCOL, S, cam, flakes } from '../state.js';
-import { isStruct } from '../util.js';
+import { TCOL, S, cam, flakes, TUNE } from '../state.js';
+import { isStruct, isProtected, towerCovered } from '../util.js';
 import { ctx, CW, CH } from './canvas.js';
 import { project, unitHeight } from './scene.js';
 
@@ -10,6 +10,17 @@ function hpBar(u,x,y,w,h,col){
   ctx.fillStyle=col;ctx.fillRect(x,y,w*u.hp/tot,h);
   if(u.shield>0){ctx.fillStyle='#f4f8ff';ctx.fillRect(x+w*u.hp/tot,y,w*u.shield/tot,h)}
   if(u.kind==='hero'){ctx.fillStyle='rgba(0,0,0,.5)';for(let i=1;i<u.maxHp/250;i++)ctx.fillRect(x+w*i*250/tot,y,1,h)}
+}
+
+// ダメージ軽減中のタワーに出す盾
+function guardIcon(x,y){
+  ctx.save();ctx.translate(x-18,y);
+  ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(10,-7);ctx.lineTo(8,4);ctx.lineTo(0,11);ctx.lineTo(-8,4);ctx.lineTo(-10,-7);ctx.closePath();
+  ctx.fillStyle='#cfe0ff';ctx.fill();ctx.strokeStyle='#33457a';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#33457a';ctx.fillRect(-1.5,-6,3,12);ctx.fillRect(-5,-2.5,10,3);
+  ctx.textAlign='left';ctx.font='800 12px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';
+  const t=`−${Math.round(TUNE.towerGuard*100)}%`;ctx.strokeText(t,14,1);ctx.fillStyle='#cfe0ff';ctx.fillText(t,14,1);
+  ctx.restore();
 }
 
 export function drawOverlay(){
@@ -23,7 +34,11 @@ export function drawOverlay(){
     if(!p||p.x<-100||p.x>CW+100||p.y<-60||p.y>CH+60)continue;
     const ally=!!me&&u.team===me.team;
     if(u.kind==='minion'){const mw=(u.type==='cannon'?52:32)*k;hpBar(u,p.x-mw/2,p.y-4,mw,u.type==='cannon'?6:4,ally?'#6fb6ff':'#ff7676');continue}
-    if(isStruct(u)){const w=(u.kind==='core'?120:90)*k;hpBar(u,p.x-w/2,p.y-10,w,u.kind==='core'?10:8,ally?'#4aa3ff':'#ff5a5a');continue}
+    if(isStruct(u)){
+      const w=(u.kind==='core'?120:90)*k;hpBar(u,p.x-w/2,p.y-10,w,u.kind==='core'?10:8,ally?'#4aa3ff':'#ff5a5a');
+      if(u.kind==='tower'&&!isProtected(u)&&!towerCovered(u))guardIcon(p.x,p.y-30);
+      continue;
+    }
     const w=76*k,x=p.x-w/2,y=p.y-8;
     hpBar(u,x,y,w,8,u===me?'#6be37a':ally?'#4aa3ff':'#ff5a5a');
     if(u.maxMp>0){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-1,y+9,w+2,5);ctx.fillStyle='#4f8dff';ctx.fillRect(x,y+10,w*u.mp/u.maxMp,3)}

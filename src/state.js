@@ -6,7 +6,8 @@ export const DIFF=[{think:.32,acc:.45,dmg:.8},{think:.18,acc:.75,dmg:1},{think:.
 // 試合の長さを決める数値（調整はここで行う）
 export const TUNE={
   towerRange:420, // 英雄の通常攻撃の射程は、これを超えない
-  towerHp:14000,towerArmor:60,coreHp:17000,coreArmor:40,
+  towerHp:8000,towerArmor:60,coreHp:10000,coreArmor:40,
+  towerGuard:.66, // 攻める側のミニオンが射程内にいないとき、英雄がタワーに与えるダメージの軽減率
   towerDmg:200,towerDmgPerMin:16,
   respawnBase:5,respawnPerLevel:1.1, // 復活までの秒数 = base + レベル × perLevel
 };

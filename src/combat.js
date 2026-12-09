@@ -1,5 +1,5 @@
 import { W, LT, LB, MIDY, TCOL, TNAME, rnd, clamp, dist, S, TUNE } from './state.js';
-import { rad, AD, AP, hasMana, effMS, effAS, attackRange, isStruct, fountainX, isProtected, validTarget, later, nearestEnemy } from './util.js';
+import { rad, AD, AP, hasMana, effMS, effAS, attackRange, isStruct, towerCovered, fountainX, isProtected, validTarget, later, nearestEnemy } from './util.js';
 import { grantAug } from './augments.js';
 import { playerCtl } from './input.js';
 import { botCtl } from './ai.js';
@@ -100,6 +100,8 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
     amt*=1-(t.s?.autoCut||0);
     if(has(t,'bulwark')){amt*=.88;if(crit){const c=src.s.critDmg;amt*=(1+(c-1)*.7)/c}}
   }
+  // ミニオンなしの英雄は、タワーを削りにくい
+  if(t.kind==='tower'&&src?.kind==='hero'&&!towerCovered(t))amt*=1-TUNE.towerGuard;
   let d=amt;
   if(dtype!=='true'){
     const pen=src?.s;
