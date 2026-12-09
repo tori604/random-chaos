@@ -8,14 +8,45 @@ function enemyTowerAt(team,x,y,pad){for(const tw of S.units)if(tw.kind==='tower'
 function towerCovered(tw){return S.units.some(m=>m.kind==='minion'&&!m.dead&&m.team!==tw.team&&dist(m,tw)<tw.range)}
 export function botCtl(h,dt){h.aiT-=dt;if(h.aiT<=0){h.aiT=DIFF[S.diff].think+Math.random()*.08;botThink(h)}act(h,dt)}
 function aimAt(h,t,speed){const d=dist(h,t),k=speed?d/speed:0,acc=DIFF[S.diff].acc;return{x:t.x+t.vx*k*acc+rnd(-30,30)*(1-acc),y:t.y+t.vy*k*acc+rnd(-30,30)*(1-acc)}}
+// 下がる場所：いちばん前にある味方タワーの後ろ（タワーがなければコアの後ろ）
+function guardSpot(h){
+  const dir=h.team?-1:1;
+  let front=null;
+  for(const u of S.units)if(u.kind==='tower'&&!u.dead&&u.team===h.team&&(!front||(u.x-front.x)*dir>0))front=u;
+  const base=front||S.units.find(u=>u.kind==='core'&&u.team===h.team);
+  // 建物の正面でつかえないように、上下どちらかへずらす
+  return {x:base.x-dir*150,y:MIDY+(h.laneOff<0?-1:1)*(70+Math.abs(h.laneOff)*.4)};
+}
+// 近くにある、安全に取れる回復レリック
+function safeRelic(h,range){
+  let best=null,bd=range;
+  for(const r of S.relics){
+    if(r.t>S.gameT)continue;
+    const d=dist(h,r);
+    if(d<bd&&!enemyTowerAt(h.team,r.x,r.y,0)&&!S.HER.some(e=>e.team!==h.team&&!e.dead&&dist(e,r)<300)){bd=d;best=r}
+  }
+  return best;
+}
 function botThink(h){
   const dir=h.team?-1:1,hpP=h.hp/h.maxHp,myR=attackRange(h);
   let near=null,nd=1e9;for(const e of S.HER){if(e.dead||e.team===h.team)continue;const d=dist(h,e);if(d<nd){nd=d;near=e}}
-  if(hpP<.25)h.retreat=true;if(hpP>.85)h.retreat=false;
+  const threat=nd<900,home=guardSpot(h);
+  const relic=hpP<.5?safeRelic(h,hpP<.25||h.retreat?800:450):null;
+  if(hpP>.45){h.retreat=false;h.rested=false}
+  else if(hpP<.25&&(!h.rested||threat))h.retreat=true;
+  // タワーの後ろまで下がって、敵もレリックもなければ、慎重に前線へ戻る
+  if(h.retreat&&!threat&&!relic&&(h.x-home.x)*dir<=40){h.retreat=false;h.rested=true}
   if(botSpells(h,near,nd))return;
+  if(relic&&(h.retreat||nd>400)){
+    botAbilities(h,near,nd,true);
+    h.target=null;h.moveTo={x:relic.x,y:relic.y};return;
+  }
   if(h.retreat){
     botAbilities(h,near,nd,true);
-    h.target=null;h.moveTo={x:fountainX(h.team)+dir*90,y:MIDY+h.laneOff*.3};return;
+    // 下がりきったあとは、届く敵だけ殴り返す
+    if((h.x-home.x)*dir<=40&&near&&nd<=myR){h.target=near;h.moveTo=null}
+    else{h.target=null;h.moveTo=home}
+    return;
   }
   // 塔の下で殴られていたら下がる
   const twHere=enemyTowerAt(h.team,h.x,h.y,rad(h));
@@ -37,6 +68,7 @@ function botThink(h){
   let anchorX;
   if(front)anchorX=front.x-dir*(myR>300?230:110);
   else{const tws=S.units.filter(t=>t.kind==='tower'&&!t.dead&&t.team===h.team).sort((a,b)=>(b.x-a.x)*dir);anchorX=tws.length?tws[0].x-dir*40:fountainX(h.team)+dir*500}
+  if(hpP<.35)anchorX-=dir*150; // 体力が少ないときは後ろ寄りに立つ
   let best=null,bd=myR+320;
   for(const u of S.units){
     if(u.dead||u.team===h.team||u.kind==='hero')continue;

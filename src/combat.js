@@ -184,8 +184,8 @@ function updHero(h,dt){
   if(h.dead){h.respawnT-=dt;if(h.respawnT<=0)respawn(h);return}
   if(h.markT>0){h.markT-=dt;if(h.markT<=0)h.mark=null}
   gainXp(h,9*dt);heal(h,h.s.hpRegen*dt);h.mp=Math.min(h.maxMp,h.mp+h.s.mpRegen*dt);
-  const ownF=Math.abs(h.x-fountainX(h.team)),enF=Math.abs(h.x-fountainX(1-h.team));
-  if(ownF<380){heal(h,h.maxHp*.15*dt);h.mp=h.maxMp}
+  // 自陣の泉では回復しない（ランダムミッドと同じ）。敵の泉に入るとダメージ
+  const enF=Math.abs(h.x-fountainX(1-h.team));
   if(enF<420)dealDamage(null,h,900*dt,'dot','true');
   if(h.dead)return;
   // オーグメントの周期効果
