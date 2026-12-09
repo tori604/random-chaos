@@ -1,5 +1,7 @@
 # 霧氷の橋 ランダム・カオス
 
+**ここで遊べます：https://tori604.github.io/random-chaos/**（PCのブラウザ向け）
+
 ブラウザで遊べる、5対5の一本道レーン対戦ゲームです。霧の谷に架かる雪の橋で、ランダムに配られた英雄を操作してボットと戦います。描画は Three.js の3Dです。
 
 ## ルール
@@ -42,6 +44,8 @@ npm run build
 ```
 
 `dist/index.html` が1ファイルで出力されます。ダブルクリックでそのまま遊べます。
+
+`main` に push すると、GitHub Actions がビルドして GitHub Pages に公開します。
 
 ## テスト
 

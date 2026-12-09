@@ -60,7 +60,9 @@ Three.js はビルド時に同梱し、遊ぶときに外部から読み込ま�
 - APIキーやパスワードなどの秘密情報はコミットしない
 - 強制push（`--force`）や履歴の書き換えはしない
 
-**GitHub Pages での公開（ユーザーに頼まれたら）**
+**GitHub Pages での公開（設定済み）**
+- 公開先：https://tori604.github.io/random-chaos/
+- `main` に push するたびに `.github/workflows/pages.yml` がビルドして公開する。push したら、Actions が成功したことも確認する
 - Vite の `base` をリポジトリ名に合わせ、GitHub Actions で `npm run build` した `dist` を Pages に出す
 - 無料プランの Pages は public リポジトリが必要なので、private の場合はユーザーに伝える
 
