@@ -49,11 +49,14 @@ function chooseSpell(slot,id){
 function renderHeroCard(){
   const d=rolled;
   document.getElementById('heroCard').innerHTML=`<div class="port" style="background:radial-gradient(circle at 35% 30%,#fff,${d.color} 45%,#1a2036)">${d.glyph}</div>
-  <div><div class="ht">${d.role}　/　${d.title}</div><div class="hn">${d.name}</div>
-  <div class="abl">${['Q','W','E','R'].map(k=>`<div class="ab"><kbd>${k}</kbd><b>${d.ab[k].name}</b><br>${d.ab[k].desc}</div>`).join('')}</div></div>`;
+  <div><div class="ht">${d.role}　/　${d.title}　/　${d.mp?'マナ':'リソースなし'}・スキルは${d.dmgType==='magic'?'魔法':'物理'}ダメージ</div><div class="hn">${d.name}</div>
+  <div class="abl">${['Q','W','E','R'].map(k=>`<div class="ab"><kbd>${k}</kbd><b>${d.ab[k].name}</b>${d.mp?`<small>　マナ${d.ab[k].cost}</small>`:''}<br>${d.ab[k].desc}</div>`).join('')}</div></div>`;
   const b=document.getElementById('reroll');b.textContent=`引き直す（残り${startRerolls}）`;b.disabled=startRerolls<=0;
   renderSpells();
 }
+// テスト用：自分の英雄とサブスペルも毎回ランダムにする（青の側だけ固定にならないように）
+export function randomizePick(){rolled=pick(HEROES);mySpells.splice(0,2,...shuffle(SPELL_IDS).slice(0,2))}
+
 export function startGame(){
   S.units=[];S.HER=[];S.projs=[];S.aoes=[];S.parts=[];S.texts=[];S.timers=[];S.feed=[];S.score=[0,0];S.gameT=0;S.nextWave=4;S.over=false;S.paused=false;S.augRerolls=3;S.pendingAug=0;S.augOpen=false;S.amode=false;S.showScore=false;mouse.down=false;S.hudRects=[];
   for(const t of [0,1]){const s=t?-1:1,b=t?W:0;mkTower(t,b+s*1750,1);mkTower(t,b+s*1150,2);mkCore(t,b+s*600)}

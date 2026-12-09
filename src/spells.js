@@ -37,7 +37,7 @@ export const SPELLS={
     }},
   snowball:{name:'雪玉',color:'#f4fbff',cd:40,
     desc:h=>`雪玉を投げて ${20+10*h.level} の確定ダメージ。命中から3秒以内にもう一度押すと、その敵へ飛びつく。`,
-    cast(h,x,y){shot(h,x,y,{speed:1300,dist:1300,w:28,dmg:20+10*h.level,type:'true',color:'#f4fbff',snow:1,onHit:t=>{h.mark=t;h.markT=3}});return true},
+    cast(h,x,y){shot(h,x,y,{speed:1300,dist:1300,w:28,dmg:20+10*h.level,dtype:'true',color:'#f4fbff',snow:1,onHit:t=>{h.mark=t;h.markT=3}});return true},
     // 命中後の再使用（クールダウン中でも使える）
     recast(h){
       if(!(h.markT>0&&h.mark&&!h.mark.dead))return false;

@@ -26,6 +26,7 @@ export function drawOverlay(){
     if(isStruct(u)){const w=(u.kind==='core'?120:90)*k;hpBar(u,p.x-w/2,p.y-10,w,u.kind==='core'?10:8,ally?'#4aa3ff':'#ff5a5a');continue}
     const w=76*k,x=p.x-w/2,y=p.y-8;
     hpBar(u,x,y,w,8,u===me?'#6be37a':ally?'#4aa3ff':'#ff5a5a');
+    if(u.maxMp>0){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-1,y+9,w+2,5);ctx.fillStyle='#4f8dff';ctx.fillRect(x,y+10,w*u.mp/u.maxMp,3)}
     // 英雄の一文字とレベル
     ctx.beginPath();ctx.arc(x-14,y+2,11,0,7);ctx.fillStyle=u.def.color;ctx.fill();ctx.strokeStyle=TCOL[u.team];ctx.lineWidth=2.5;ctx.stroke();
     ctx.fillStyle='#10162a';ctx.font='800 13px "Shippori Mincho",serif';ctx.fillText(u.def.glyph,x-14,y+3);

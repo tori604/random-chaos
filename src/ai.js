@@ -1,5 +1,5 @@
 import { LT, LB, MIDY, rnd, clamp, dist, S, DIFF } from './state.js';
-import { rad, P, attackRange, isStruct, fountainX, isProtected, nearestEnemy } from './util.js';
+import { rad, AD, hasMana, attackRange, isStruct, fountainX, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
 import { spellKey, IGNITE } from './spells.js';
 
@@ -42,7 +42,7 @@ function botThink(h){
     if(u.dead||u.team===h.team||u.kind==='hero')continue;
     if(isStruct(u)&&(isProtected(u)||!towerCovered(u)&&u.kind==='tower'))continue;
     const tw=enemyTowerAt(h.team,u.x,u.y,0);if(tw&&!towerCovered(tw)&&u!==tw)continue;
-    let d=dist(h,u)-rad(u);if(u.kind==='minion'&&u.hp<P(h)*h.def.atk*1.2)d-=120;
+    let d=dist(h,u)-rad(u);if(u.kind==='minion'&&u.hp<AD(h)*1.2)d-=120;
     if(d<bd){bd=d;best=u}
   }
   if(best){h.target=best;h.moveTo=null}
@@ -82,17 +82,18 @@ function botSpells(h,e,nd){
 }
 function botAbilities(h,t,nd,defensive){
   const hpP=h.hp/h.maxHp;
+  const saveMana=hasMana(h)&&h.mp<h.maxMp*.3; // 残り3割を切ったら、ミニオンにはスキルを使わない
   for(const k of ['R','Q','W','E']){
     const ab=h.def.ab[k];if(h.cds[k]>0||(k==='R'&&h.level<6))continue;
     const ai=ab.ai;let fire=null;
     switch(ai.type){
       case 'shot':case 'aoe':
         if(t&&!t.dead&&nd<ai.range&&(!defensive||k!=='R')){if(k==='R'&&!ai.ult&&t.hp/t.maxHp>.8&&Math.random()<.6)break;if(ai.ult&&t.hp/t.maxHp>.6)break;fire=aimAt(h,t,ai.speed)}
-        else if(!defensive&&k==='Q'&&Math.random()<.06){const m=nearestEnemy(h,ai.range*.9,false);if(m&&m.kind==='minion')fire={x:m.x,y:m.y}}
+        else if(!defensive&&!saveMana&&k==='Q'&&Math.random()<.06){const m=nearestEnemy(h,ai.range*.9,false);if(m&&m.kind==='minion')fire={x:m.x,y:m.y}}
         break;
       case 'self':
         if(t&&!t.dead&&nd<ai.range+rad(t))fire={x:t.x,y:t.y};
-        else if(!defensive&&k!=='R'&&S.units.filter(u=>u.kind==='minion'&&!u.dead&&u.team!==h.team&&dist(u,h)<ai.range).length>=3&&Math.random()<.3)fire={x:h.x,y:h.y};
+        else if(!defensive&&!saveMana&&k!=='R'&&S.units.filter(u=>u.kind==='minion'&&!u.dead&&u.team!==h.team&&dist(u,h)<ai.range).length>=3&&Math.random()<.3)fire={x:h.x,y:h.y};
         break;
       case 'selfDef':if(t&&nd<520&&hpP<.75)fire={x:h.x,y:h.y};break;
       case 'dash':if(!defensive&&t&&nd<ai.range&&nd>140&&hpP>.45&&!enemyTowerAt(h.team,t.x,t.y,0))fire={x:t.x,y:t.y};break;

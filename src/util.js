@@ -3,7 +3,16 @@ import { W, dist, S, DIFF } from './state.js';
 /* ---------- ユーティリティ ---------- */
 export const rad=u=>u.r*(1+bsum(u,'size'));
 function bsum(u,k){let s=0;for(const b of u.buffs)if(b.m[k])s+=b.m[k];return s}
-export const P=h=>h.s.pw*(1+bsum(h,'pw'))*(h.isPlayer?1:DIFF[S.diff].dmg);
+const botMul=h=>h.isPlayer?1:DIFF[S.diff].dmg;
+export const AD=h=>h.s.ad*(1+bsum(h,'ad'))*botMul(h);
+export const AP=h=>h.s.ap*(1+bsum(h,'ap'))*botMul(h);
+// スキルの威力。魔法の英雄は魔力。物理の英雄は攻撃力に、レベルによる補正を足した値
+export function SP(h){
+  const d=h.def;
+  if(d.dmgType==='magic')return AP(h);
+  return AD(h)+(d.curve[0]-d.ad+(d.curve[1]-d.adg)*(h.level-1))*botMul(h);
+}
+export const hasMana=h=>h.def.mp>0;
 export function effMS(u){let ms=(u.kind==='hero'?u.s.ms:u.ms)*(1+bsum(u,'ms'));if(u.slowT>0)ms*=1-u.slowA;return ms}
 export function effAS(u){return Math.min(2.5,(u.kind==='hero'?u.s.as:u.as)*(1+bsum(u,'as')))}
 export const attackRange=u=>u.kind==='hero'?u.s.range:u.range;

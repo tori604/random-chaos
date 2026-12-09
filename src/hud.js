@@ -2,20 +2,21 @@ import { ctx, CW, CH, rr } from './render/canvas.js';
 import { W, LT, LB, TCOL, TNAME, clamp, S, mouse } from './state.js';
 import { viewRangeX } from './render/scene.js';
 import { TIERC } from './augments.js';
-import { P, effMS, effAS, isStruct } from './util.js';
-import { xpNeed, cdOf } from './combat.js';
+import { AD, AP, SP, hasMana, effMS, effAS, isStruct } from './util.js';
+import { xpNeed, cdOf, costOf } from './combat.js';
 import { spellOf } from './spells.js';
 import { drawSpellIcon } from './spellIcons.js';
 
 /* ---------- HUD ---------- */
 // HUDのパネルを描き、クリックを通さない範囲として登録する
 function hudRect(x,y,w,h,r){rr(x,y,w,h,r);S.hudRects.push({x,y,w,h})}
-function slot(x,y,s,k,label,cd,max,locked,sub,icon){
+function slot(x,y,s,k,label,cd,max,locked,sub,icon,noMana){
   rr(x,y,s,s,8);ctx.fillStyle=locked?'#1a2136':'#22305a';ctx.fill();ctx.strokeStyle=cd>0||locked?'#3a4a74':'#f3d27e';ctx.lineWidth=2;ctx.stroke();
   ctx.fillStyle=locked?'#5b6788':'#e8eefc';ctx.font='700 12px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   if(icon){drawSpellIcon(ctx,icon,x+s/2,y+s/2-3,s*.24);ctx.fillStyle='#e8eefc';ctx.font=`700 ${s<50?8:9.5}px "Zen Kaku Gothic New",sans-serif`;ctx.textAlign='center';ctx.fillText(sub?'':label,x+s/2,y+s-8)}
   else ctx.fillText(label.length>4?label.slice(0,4):label,x+s/2,y+s/2+4);
   if(cd>0&&!locked){ctx.save();ctx.beginPath();ctx.moveTo(x+s/2,y+s/2);ctx.arc(x+s/2,y+s/2,s,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,cd/max));ctx.closePath();ctx.clip();ctx.fillStyle='rgba(5,8,18,.72)';ctx.fillRect(x,y,s,s);ctx.restore();ctx.fillStyle='#fff';ctx.font='800 17px sans-serif';ctx.fillText(cd<1?cd.toFixed(1):Math.ceil(cd),x+s/2,y+s/2)}
+  if(noMana&&!locked){rr(x,y,s,s,8);ctx.fillStyle='rgba(30,60,160,.62)';ctx.fill()}
   if(sub){ctx.fillStyle='#ffe98a';ctx.font='700 10px sans-serif';ctx.fillText(sub,x+s/2,y+s-7)}
   ctx.fillStyle='#f3d27e';ctx.font='800 11px sans-serif';ctx.textAlign='left';ctx.fillText(k,x+4,y+9);
   S.hudSlots.push({k,x,y,w:s,h:s});
@@ -33,7 +34,7 @@ export function drawHUD(){
   for(const f of S.feed){if(S.gameT-f.t>8)continue;const txt=`${f.a}  ▶  ${f.b}`;const w=ctx.measureText(txt).width+20;hudRect(CW-w-12,fy-12,w,24,6);ctx.fillStyle='rgba(10,16,32,.78)';ctx.fill();
     ctx.fillStyle=TCOL[f.bt];ctx.fillText(f.b,CW-22,fy);const bw=ctx.measureText(f.b).width;ctx.fillStyle='#c4d0ee';ctx.fillText('  ▶  ',CW-22-bw,fy);const mw=ctx.measureText('  ▶  ').width;ctx.fillStyle=TCOL[f.at];ctx.fillText(f.a,CW-22-bw-mw,fy);fy+=28}
   // 下部パネル
-  const s=CW<700?44:54,gap=7,pw=Math.min(CW-20,s*6+gap*5+24+110),ph=s+66,px=(CW-pw)/2,py=CH-ph-10;
+  const s=CW<700?44:54,gap=7,pw=Math.min(CW-20,s*6+gap*5+24+110),ph=s+80,px=(CW-pw)/2,py=CH-ph-10;
   hudRect(px,py,pw,ph,14);ctx.fillStyle='rgba(10,16,32,.9)';ctx.fill();ctx.strokeStyle='#33457a';ctx.lineWidth=1.5;ctx.stroke();
   const pr=38,pcx=px+16+pr,pcy=py+14+pr;
   const g=ctx.createRadialGradient(pcx-10,pcy-12,5,pcx,pcy,pr);g.addColorStop(0,'#fff');g.addColorStop(.4,h.def.color);g.addColorStop(1,'#1a2036');
@@ -41,7 +42,7 @@ export function drawHUD(){
   ctx.fillStyle='#10162a';ctx.font='800 36px "Shippori Mincho",serif';ctx.textAlign='center';ctx.fillText(h.def.glyph,pcx,pcy+2);
   ctx.beginPath();ctx.arc(pcx+pr*.75,pcy+pr*.75,13,0,7);ctx.fillStyle='#10162a';ctx.fill();ctx.strokeStyle='#f3d27e';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#f3d27e';ctx.font='800 12px sans-serif';ctx.fillText(h.level,pcx+pr*.75,pcy+pr*.75);
   const ax=px+110;let x=ax;
-  for(const k of ['Q','W','E','R']){const ab=h.def.ab[k];slot(x,py+10,s,k,ab.name,h.cds[k],cdOf(h,k),k==='R'&&h.level<6,k==='R'&&h.level<6?'Lv6':'');x+=s+gap}
+  for(const k of ['Q','W','E','R']){const ab=h.def.ab[k];slot(x,py+10,s,k,ab.name,h.cds[k],cdOf(h,k),k==='R'&&h.level<6,k==='R'&&h.level<6?'Lv6':'',null,h.mp<costOf(h,k));x+=s+gap}
   x+=6;
   for(const k of ['D','F']){
     const sp=spellOf(h,k),id=h.spells[k==='D'?0:1],again=id==='snowball'&&h.markT>0;
@@ -51,9 +52,15 @@ export function drawHUD(){
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,bw,16);const tot=Math.max(h.maxHp,h.hp+h.shield);
   ctx.fillStyle='#4fcf6a';ctx.fillRect(bx,by,bw*h.hp/tot,16);if(h.shield>0){ctx.fillStyle='#eef4ff';ctx.fillRect(bx+bw*h.hp/tot,by,bw*h.shield/tot,16)}
   ctx.fillStyle='#fff';ctx.font='700 12px sans-serif';ctx.textAlign='center';ctx.fillText(`${Math.ceil(h.hp)} / ${Math.round(h.maxHp)}`+(h.shield>0?`  (+${Math.round(h.shield)})`:''),bx+bw/2,by+8);
-  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by+22,bw,6);ctx.fillStyle='#b48cff';ctx.fillRect(bx,by+22,bw*(h.level>=18?1:h.xp/xpNeed(h.level)),6);
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by+19,bw,12);
+  if(hasMana(h)){ctx.fillStyle='#3d7bff';ctx.fillRect(bx,by+19,bw*h.mp/h.maxMp,12);ctx.fillStyle='#fff';ctx.font='700 10px sans-serif';ctx.fillText(`${Math.floor(h.mp)} / ${Math.round(h.maxMp)}`,bx+bw/2,by+25)}
+  else{ctx.fillStyle='#6b789c';ctx.font='700 10px sans-serif';ctx.fillText('リソースなし',bx+bw/2,by+25)}
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by+35,bw,6);ctx.fillStyle='#b48cff';ctx.fillRect(bx,by+35,bw*(h.level>=18?1:h.xp/xpNeed(h.level)),6);
   // ステータスとオーグメント（左下）
-  if(CW>820){const sx=12,lines=[['パワー',Math.round(P(h))],['攻撃速度',effAS(h).toFixed(2)],['移動速度',Math.round(effMS(h))],['ヘイスト',Math.round(h.s.haste)],['耐性',Math.round(h.res)],['K / D / A',`${h.k} / ${h.d} / ${h.a}`]];
+  if(CW>820){const sx=12,pct=v=>Math.round(v*100)+'%',lines=[['攻撃力',Math.round(AD(h))],['魔力',Math.round(AP(h))],['攻撃速度',effAS(h).toFixed(2)],['物理防御',Math.round(h.armor)],['魔法防御',Math.round(h.mr)],['移動速度',Math.round(effMS(h))],['ヘイスト',Math.round(h.s.haste)]];
+    // 持っていない特殊ステータスは出さない
+    for(const [n,v,t] of [['クリティカル',h.s.crit,pct],['物理貫通',h.s.armorPen,pct],['魔法貫通',h.s.magicPen,pct],['魔法貫通(固定)',h.s.magicPenFlat,Math.round],['妨害耐性',h.s.tenacity,pct],['ライフスティール',h.s.ls,pct],['オムニヴァンプ',h.s.omni,pct]])if(v>0)lines.push([n,t(v)]);
+    lines.push(['K / D / A',`${h.k} / ${h.d} / ${h.a}`]);
     const sh=lines.length*18+16+h.augs.length*20+(h.augs.length?26:0),sy=CH-sh-12;
     hudRect(sx,sy,190,sh,10);ctx.fillStyle='rgba(10,16,32,.85)';ctx.fill();
     ctx.textBaseline='middle';ctx.font='600 12px "Zen Kaku Gothic New",sans-serif';let yy=sy+16;
@@ -70,13 +77,14 @@ export function drawHUD(){
     const [vx0,vx1]=viewRangeX();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.strokeRect(X(Math.max(0,vx0)),my+3,X(Math.min(W,vx1))-X(Math.max(0,vx0)),mh-6)}
   // ツールチップ
   S.hover=S.hudSlots.find(r=>mouse.x>=r.x&&mouse.x<=r.x+r.w&&mouse.y>=r.y&&mouse.y<=r.y+r.h);
-  if(S.hover){const k=S.hover.k;let name,desc,cd;
+  if(S.hover){const k=S.hover.k;let name,desc,cd,cost=0;
     if(k==='D'||k==='F'){const sp=spellOf(h,k);name=sp.kana?`${sp.name}（${sp.kana}）`:sp.name;desc=sp.desc(h);cd=sp.cd}
-    else{const ab=h.def.ab[k];name=ab.name;desc=ab.desc;cd=cdOf(h,k).toFixed(1)}
+    else{const ab=h.def.ab[k];name=ab.name;desc=ab.desc;cd=cdOf(h,k).toFixed(1);cost=costOf(h,k);
+      if(h.def.dmgType==='phys')desc+=`（スキルの「攻撃力」はレベル補正込みで ${Math.round(SP(h))}）`}
     ctx.font='13px "Zen Kaku Gothic New",sans-serif';const tw=280,lines=wrap(desc,tw-24),th=46+lines.length*18,tx=clamp(S.hover.x-tw/2+S.hover.w/2,8,CW-tw-8),ty=S.hover.y-th-10;
     rr(tx,ty,tw,th,8);ctx.fillStyle='rgba(8,12,26,.96)';ctx.fill();ctx.strokeStyle='#f3d27e';ctx.stroke();
     ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 15px "Zen Kaku Gothic New",sans-serif';ctx.fillText(`${name}`,tx+12,ty+18);
-    ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.textAlign='right';ctx.fillText(`CD ${cd}秒`,tx+tw-12,ty+18);
+    ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.textAlign='right';ctx.fillText((cost?`マナ ${cost}　`:'')+`CD ${cd}秒`,tx+tw-12,ty+18);
     ctx.textAlign='left';ctx.fillStyle='#d6def3';ctx.font='13px "Zen Kaku Gothic New",sans-serif';lines.forEach((l,i)=>ctx.fillText(l,tx+12,ty+42+i*18))}
   if(S.amode){ctx.fillStyle='#ffb37d';ctx.font='700 13px sans-serif';ctx.textAlign='center';ctx.fillText('攻撃移動：左クリックで地点を指定（右クリックで取り消し）',CW/2,py-14)}
   // 死亡

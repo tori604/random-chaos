@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vite build && node scripts/botmatch.js"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "playwright-core": "^1.65.2",
     "vite": "^8.4.2",
     "vite-plugin-singlefile": "^2.3.4"
   }
