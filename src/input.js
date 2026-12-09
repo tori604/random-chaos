@@ -3,6 +3,8 @@ import { updateMouse } from './render/scene.js';
 import { dist, S, mouse } from './state.js';
 import { rad, attackRange, isStruct, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
+import { useItem } from './itemEffects.js';
+import { toggleShop, closeShop, shopOpen } from './shop.js';
 
 /* ---------- プレイヤー操作 ---------- */
 export function playerCtl(h,dt){
@@ -40,8 +42,12 @@ addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false});
 addEventListener('keydown',e=>{
   if(!S.running)return;
   if(e.code==='Tab'){e.preventDefault();S.showScore=true;return}
-  if(e.code==='Escape'){if(S.amode){S.amode=false;return}if(!S.augOpen&&!S.over)S.paused=!S.paused;return}
-  if(S.paused||S.augOpen||S.over||!S.player)return;
+  if(e.code==='Escape'){if(S.amode){S.amode=false;return}if(shopOpen()){closeShop();return}if(!S.augOpen&&!S.over)S.paused=!S.paused;return}
+  if(S.augOpen||S.over||!S.player)return;
+  if(e.code==='KeyP'){toggleShop();return}
+  if(S.paused)return;
+  const num=/^(?:Digit|Numpad)([1-6])$/.exec(e.code);
+  if(num){useItem(S.player,+num[1]-1);return}
   const map={KeyQ:'Q',KeyW:'W',KeyE:'E',KeyR:'R',KeyD:'D',KeyF:'F'};
   if(map[e.code]){e.preventDefault();castAbility(S.player,map[e.code],mouse.wx,mouse.wy)}
   else if(e.code==='KeyS'){S.amode=false;mouse.down=false;S.player.target=null;S.player.moveTo=null;S.player.order=null}

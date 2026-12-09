@@ -14,7 +14,7 @@ export function SP(h){
 }
 export const hasMana=h=>h.def.mp>0;
 export function effMS(u){let ms=(u.kind==='hero'?u.s.ms:u.ms)*(1+bsum(u,'ms'));if(u.slowT>0)ms*=1-u.slowA;return ms}
-export function effAS(u){return Math.min(2.5,(u.kind==='hero'?u.s.as:u.as)*(1+bsum(u,'as')))}
+export function effAS(u){return Math.min(2.5,(u.kind==='hero'?u.s.as:u.as)*(1+bsum(u,'as'))*(u.chillT>0?.8:1))}
 export const attackRange=u=>u.kind==='hero'?u.s.range:u.range;
 export const isStruct=u=>u.kind==='tower'||u.kind==='core';
 export const fountainX=t=>t?W-60:60;

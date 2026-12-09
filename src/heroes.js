@@ -36,7 +36,7 @@ export const HEROES=[
  Q:{name:'縛鎖符',cd:10,cost:60,desc:'御札を放ち、最初の敵に 60+70%魔力と1.4秒拘束。',ai:{type:'shot',range:880,speed:1150},cast(h,x,y){shot(h,x,y,{speed:1150,dist:900,w:34,dmg:60+.7*SP(h),root:1.4,color:'#ffd1e6'})}},
  W:{name:'癒しの泉',cd:10,cost:80,desc:'周囲の味方英雄と自分を 50+60%魔力回復。',ai:{type:'heal',range:380},cast(h){aoe(h,h.x,h.y,{r:380,delay:0,allyHeal:50+.6*SP(h),color:'#9effc4'})}},
  E:{name:'追い風',cd:14,cost:60,desc:'周囲の味方英雄の移動速度+30%（2.5秒）。',ai:{type:'allyBuff'},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<420)buffU(u,{ms:.3},2.5);ring(h.x,h.y,'#bff7ff',420)}},
- R:{name:'神楽',cd:75,cost:100,desc:'近くの味方英雄全員を 140+100%魔力回復し、100+80%魔力のシールド。',ai:{type:'heal',range:1000,ult:1},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<1000){heal(u,140+SP(h));shieldU(u,100+.8*SP(h),3);burst(u.x,u.y,'#ffe6f2',16)}ring(h.x,h.y,'#ffc4de',1000)}}}},
+ R:{name:'神楽',cd:75,cost:100,desc:'近くの味方英雄全員を 140+100%魔力回復し、100+80%魔力のシールド。',ai:{type:'heal',range:1000,ult:1},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<1000){heal(u,140+SP(h),h);shieldU(u,100+.8*SP(h),3,h);burst(u.x,u.y,'#ffe6f2',16)}ring(h.x,h.y,'#ffc4de',1000)}}}},
 {id:'borg',name:'ボルグ',title:'雪原の狂戦士',role:'ファイター',glyph:'斧',color:'#e07a5f',dmgType:'phys',curve:[60,10],
  hp:690,hpg:108,mp:0,mpg:0,ad:66,adg:3.5,as:0.67,asg:0.03,armor:35,armorg:4.8,mr:32,mrg:2,ms:340,range:150,hpr:1.9,mpr:0,r:25,ab:{
  Q:{name:'回転斬り',cd:6,cost:0,desc:'斧を振り回し周囲に 70+100%攻撃力。',ai:{type:'self',range:230},cast(h){aoe(h,h.x,h.y,{r:230,delay:0,dmg:70+1.0*SP(h),color:'#ff9f80'})}},
@@ -52,7 +52,7 @@ export const HEROES=[
 {id:'elvira',name:'エルヴィーラ',title:'聖槍の姫騎士',role:'ファイター',glyph:'槍',color:'#f3d27e',dmgType:'phys',curve:[60,11],
  hp:660,hpg:105,mp:300,mpg:30,ad:64,adg:3.5,as:0.66,asg:0.03,armor:34,armorg:4.8,mr:32,mrg:2,ms:340,range:170,hpr:1.7,mpr:1.6,r:23,ab:{
  Q:{name:'刺突',cd:5,cost:45,desc:'槍で前方を貫き、70+100%攻撃力。',ai:{type:'shot',range:400,speed:2400},cast(h,x,y){shot(h,x,y,{speed:2400,dist:420,w:44,pierce:1,dmg:70+1.0*SP(h),color:'#fff1c2'})}},
- W:{name:'祝福の盾',cd:12,cost:70,desc:'周囲の味方英雄と自分に 60+60%攻撃力のシールド。',ai:{type:'selfDef'},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<350)shieldU(u,60+.6*SP(h),2.5);ring(h.x,h.y,'#fff1c2',350)}},
+ W:{name:'祝福の盾',cd:12,cost:70,desc:'周囲の味方英雄と自分に 60+60%攻撃力のシールド。',ai:{type:'selfDef'},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<350)shieldU(u,60+.6*SP(h),2.5,h);ring(h.x,h.y,'#fff1c2',350)}},
  E:{name:'突撃',cd:9,cost:50,desc:'突撃し、最初の敵に 50+70%攻撃力と40%スロウ。',ai:{type:'dash',range:450},cast(h,x,y){dash(h,x,y,{dist:450,speed:1500,w:26,stopOnHit:1,dmg:50+.7*SP(h),slow:[.4,1]})}},
  R:{name:'聖域',cd:70,cost:100,desc:'4秒間の聖域。敵には毎秒 50+60%攻撃力、味方は毎秒 40+50%攻撃力回復。',ai:{type:'self',range:320},cast(h){aoe(h,h.x,h.y,{r:320,delay:0,ticks:8,interval:.5,dmg:25+.3*SP(h),allyHeal:20+.25*SP(h),color:'#ffe08a'})}}}},
 ];

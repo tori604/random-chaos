@@ -2,6 +2,8 @@ import { W, MIDY, pick, shuffle, S, cam, mouse } from './state.js';
 import { HEROES } from './heroes.js';
 import { SPELLS, SPELL_IDS } from './spells.js';
 import { drawSpellIcon } from './spellIcons.js';
+import { ITEMS } from './items.js';
+import { closeShop } from './shop.js';
 import { TIERN, TIERC, rollAugs, applyAug } from './augments.js';
 import { mkHero, mkTower, mkCore, burst, ring } from './combat.js';
 
@@ -58,7 +60,7 @@ function renderHeroCard(){
 export function randomizePick(){rolled=pick(HEROES);mySpells.splice(0,2,...shuffle(SPELL_IDS).slice(0,2))}
 
 export function startGame(){
-  S.units=[];S.HER=[];S.projs=[];S.aoes=[];S.parts=[];S.texts=[];S.timers=[];S.feed=[];S.score=[0,0];S.gameT=0;S.nextWave=4;S.wave=0;S.over=false;S.paused=false;S.augRerolls=3;S.pendingAug=0;S.augOpen=false;S.amode=false;S.showScore=false;mouse.down=false;S.hudRects=[];
+  S.units=[];S.HER=[];S.projs=[];S.aoes=[];S.parts=[];S.texts=[];S.timers=[];S.feed=[];S.score=[0,0];S.gameT=0;S.nextWave=4;S.wave=0;closeShop();S.over=false;S.paused=false;S.augRerolls=3;S.pendingAug=0;S.augOpen=false;S.amode=false;S.showScore=false;mouse.down=false;S.hudRects=[];
   for(const t of [0,1]){const s=t?-1:1,b=t?W:0;mkTower(t,b+s*1750,1);mkTower(t,b+s*1150,2);mkCore(t,b+s*600)}
   S.relics=[{x:1450,y:MIDY-150,t:30},{x:2150,y:MIDY+160,t:30},{x:W-2150,y:MIDY-160,t:30},{x:W-1450,y:MIDY+150,t:30}];
   const allies=shuffle(HEROES.filter(h=>h!==rolled)).slice(0,4),enemies=shuffle(HEROES).slice(0,5);
@@ -72,11 +74,11 @@ export function startGame(){
   S.running=true;S.pendingAug=1;openAug();
 }
 export function endGame(w){
-  if(S.over)return;S.over=true;
+  if(S.over)return;S.over=true;closeShop();
   const win=w===S.player.team;
   document.getElementById('overTitle').textContent=win?'勝利 ― 優雅なる幕引きです':'敗北 ― 次こそは雪辱を';
   document.getElementById('overSub').textContent=`試合時間 ${Math.floor(S.gameT/60)}分${Math.floor(S.gameT%60)}秒　／　${S.score[0]} 対 ${S.score[1]}`;
-  const row=h=>`<tr><td class="${h.team?'tr':'tb'}">${h.name}${h===S.player?'（あなた）':''}</td><td class="n">${h.level}</td><td class="n">${h.k} / ${h.d} / ${h.a}</td><td class="n">${h.cs}</td><td class="n">${Math.floor(h.earned)}</td><td>${h.augs.map(a=>a.name).join('・')}</td></tr>`;
-  document.getElementById('overTable').innerHTML=`<thead><tr><th>英雄</th><th>Lv</th><th>K / D / A</th><th>CS</th><th>獲得G</th><th>オーグメント</th></tr></thead><tbody>${S.HER.map(row).join('')}</tbody>`;
+  const row=h=>`<tr><td class="${h.team?'tr':'tb'}">${h.name}${h===S.player?'（あなた）':''}</td><td class="n">${h.level}</td><td class="n">${h.k} / ${h.d} / ${h.a}</td><td class="n">${h.cs}</td><td class="n">${Math.floor(h.earned)}</td><td>${h.items.map(i=>ITEMS[i].name).join('・')}</td><td>${h.augs.map(a=>a.name).join('・')}</td></tr>`;
+  document.getElementById('overTable').innerHTML=`<thead><tr><th>英雄</th><th>Lv</th><th>K / D / A</th><th>CS</th><th>獲得G</th><th>アイテム</th><th>オーグメント</th></tr></thead><tbody>${S.HER.map(row).join('')}</tbody>`;
   document.getElementById('over').classList.remove('hidden');
 }

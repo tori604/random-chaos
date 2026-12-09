@@ -2,11 +2,13 @@ import { LT, LB, MIDY, rnd, clamp, dist, S, DIFF } from './state.js';
 import { rad, AD, hasMana, attackRange, isStruct, fountainX, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
 import { spellKey, IGNITE } from './spells.js';
+import { useItem, has } from './itemEffects.js';
+import { ITEMS } from './items.js';
 
 /* ---------- ボットAI ---------- */
 function enemyTowerAt(team,x,y,pad){for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team!==team&&Math.hypot(tw.x-x,tw.y-y)<tw.range+(pad||0))return tw;return null}
 function towerCovered(tw){return S.units.some(m=>m.kind==='minion'&&!m.dead&&m.team!==tw.team&&dist(m,tw)<tw.range)}
-export function botCtl(h,dt){h.aiT-=dt;if(h.aiT<=0){h.aiT=DIFF[S.diff].think+Math.random()*.08;botThink(h)}act(h,dt)}
+export function botCtl(h,dt){if(h.stasisT>0)return;h.aiT-=dt;if(h.aiT<=0){h.aiT=DIFF[S.diff].think+Math.random()*.08;botThink(h)}act(h,dt)}
 function aimAt(h,t,speed){const d=dist(h,t),k=speed?d/speed:0,acc=DIFF[S.diff].acc;return{x:t.x+t.vx*k*acc+rnd(-30,30)*(1-acc),y:t.y+t.vy*k*acc+rnd(-30,30)*(1-acc)}}
 // 下がる場所：いちばん前にある味方タワーの後ろ（タワーがなければコアの後ろ）
 function guardSpot(h){
@@ -36,6 +38,7 @@ function botThink(h){
   else if(hpP<.25&&(!h.rested||threat))h.retreat=true;
   // タワーの後ろまで下がって、敵もレリックもなければ、慎重に前線へ戻る
   if(h.retreat&&!threat&&!relic&&(h.x-home.x)*dir<=40){h.retreat=false;h.rested=true}
+  botItems(h,nd);
   if(botSpells(h,near,nd))return;
   if(relic&&(h.retreat||nd>400)){
     botAbilities(h,near,nd,true);
@@ -83,6 +86,11 @@ function botThink(h){
   else{h.target=null;h.moveTo={x:anchorX,y:clamp(MIDY+h.laneOff,LT+40,LB-40)}}
 }
 // サブスペルの使いどころ。移動した（そのまま次の判断を待つ）ときだけ true
+function botItems(h,nd){
+  const slot=p=>h.items.findIndex(id=>ITEMS[id].p.includes(p));
+  if(has(h,'stasis')&&h.hp<h.maxHp*.25&&nd<450)useItem(h,slot('stasis'));
+  if(has(h,'locket')&&nd<900&&S.HER.some(a=>a.team===h.team&&!a.dead&&dist(a,h)<500&&a.hp<a.maxHp*.5))useItem(h,slot('locket'));
+}
 function botSpells(h,e,nd){
   if(!e||h.dead)return false;
   const hpP=h.hp/h.maxHp,eP=e.hp/e.maxHp,myR=attackRange(h);

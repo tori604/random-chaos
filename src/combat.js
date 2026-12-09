@@ -6,30 +6,40 @@ import { botCtl } from './ai.js';
 import { spellOf, IGNITE } from './spells.js';
 import { endGame } from './ui.js';
 import { GOLD, addGold, minionGold, heroGold, towerPlates, towerGold } from './economy.js';
+import { has, itemStats, itemTick, onSkillHit, onAutoHit, onAllyAid, wound } from './itemEffects.js';
+import { inFountain, canShop, botShop } from './store.js';
 
 /* ---------- 生成 ---------- */
 function mkUnit(o){const u=Object.assign({id:++S.uid,x:0,y:0,vx:0,vy:0,r:16,hp:100,maxHp:100,armor:0,mr:0,dead:false,team:0,shield:0,shieldT:0,stunT:0,rootT:0,slowT:0,slowA:0,buffs:[],dmgBy:{},atkCd:0,target:null,moveTo:null,face:0},o);S.units.push(u);return u}
 export function mkHero(def,team,isPlayer,slot){
-  const h=mkUnit({kind:'hero',def,team,isPlayer,name:def.name,level:3,xp:0,gold:GOLD.start,earned:GOLD.start,cs:0,streak:0,deathStreak:0,r:def.r,cds:{Q:0,W:0,E:0,R:0,D:0,F:0},spells:['flash','snowball'],burn:null,
-    mp:0,mods:{hp:0,hpPct:0,mp:0,ad:0,adPct:0,ap:0,apPct:0,as:0,ms:0,haste:0,ls:0,omni:0,armor:0,mr:0,crit:0,armorPen:0,magicPen:0,magicPenFlat:0,tenacity:0,hpRegenPct:0,mpRegenPct:0,costMul:1,size:1,rcd:1,range:0},flags:{},augs:[],k:0,d:0,a:0,
+  const h=mkUnit({kind:'hero',def,team,isPlayer,name:def.name,level:3,xp:0,items:[],passives:new Set(),undo:[],itemCd:{},shopT:0,woundT:0,chillT:0,stasisT:0,dot:null,revive:null,blade:false,stormCount:0,tearMana:0,tearNext:0,sunT:1,frostT:0,eternal:0,eternalT:0,gold:GOLD.start,earned:GOLD.start,cs:0,streak:0,deathStreak:0,r:def.r,cds:{Q:0,W:0,E:0,R:0,D:0,F:0},spells:['flash','snowball'],burn:null,
+    mp:0,mods:{hp:0,hpPct:0,mp:0,ad:0,adPct:0,ap:0,apPct:0,as:0,ms:0,haste:0,ls:0,omni:0,armor:0,mr:0,crit:0,armorPen:0,magicPen:0,magicPenFlat:0,tenacity:0,msPct:0,critDmg:0,healPower:0,autoCut:0,hpRegenPct:0,mpRegenPct:0,costMul:1,size:1,rcd:1,range:0},flags:{},augs:[],k:0,d:0,a:0,
     respawnT:0,autoCount:0,aiT:Math.random()*.2,mark:null,markT:0,augT:{},orbA:0,orbHit:{},laneOff:rnd(-110,110),face:team?Math.PI:0});
   h.x=team?W-150:150;h.y=MIDY+(slot-2)*60;computeStats(h,true);h.hp=h.maxHp;h.mp=h.maxMp;S.HER.push(h);return h;
 }
 export function computeStats(h,init){
-  const d=h.def,L=h.level,m=h.mods,old=h.maxHp||0,oldMp=h.maxMp||0;
+  const d=h.def,L=h.level,old=h.maxHp||0,oldMp=h.maxMp||0;
   const grow=(base,g)=>base+g*(L-1);
-  const mx=grow(d.hp,d.hpg)*(1+m.hpPct)+m.hp;
-  const mana=d.mp>0;
+  // オーグメント(mods)にアイテムの能力値を足す
+  const m={...h.mods},items=itemStats(h);
+  for(const k in items)m[k]=(m[k]||0)+items[k];
+  if(has(h,'tear'))m.mp+=h.tearMana;
+  if(h.eternal&&has(h,'eternity')){m.hp+=10*h.eternal;m.mp+=10*h.eternal;m.ap+=3*h.eternal}
+  const mana=d.mp>0,mx=grow(d.hp,d.hpg)*(1+m.hpPct)+m.hp,mxMp=mana?grow(d.mp,d.mpg)+m.mp:0;
+  if(has(h,'awe'))m.ap+=mxMp*.01;
+  if(has(h,'muramana'))m.ad+=mxMp*.025;
   h.s={
     ad:(grow(d.ad,d.adg)+m.ad)*(1+m.adPct),
     ap:(grow(d.ap||0,d.apg||0)+m.ap)*(1+m.apPct),
-    as:d.as*(1+d.asg*(L-1)+m.as),ms:d.ms+m.ms,range:d.range+(d.range>250?m.range:0),haste:m.haste+L*1.5,
-    ls:m.ls,omni:m.omni,crit:Math.min(1,m.crit),armorPen:m.armorPen,magicPen:m.magicPen,magicPenFlat:m.magicPenFlat,tenacity:Math.min(.8,m.tenacity),
+    as:d.as*(1+d.asg*(L-1)+m.as),ms:(d.ms+m.ms)*(1+m.msPct),range:d.range+(d.range>250?m.range:0),haste:m.haste+L*1.5,
+    ls:m.ls,omni:m.omni,crit:Math.min(1,m.crit),critDmg:1.75+m.critDmg,armorPen:m.armorPen,magicPen:m.magicPen,magicPenFlat:m.magicPenFlat,tenacity:Math.min(.8,m.tenacity),
+    healPower:m.healPower,autoCut:m.autoCut,
     hpRegen:d.hpr*(1+m.hpRegenPct),mpRegen:mana?(d.mpr+.05*(L-1))*(1+m.mpRegenPct):0,
   };
   h.armor=grow(d.armor,d.armorg)+m.armor;h.mr=grow(d.mr,d.mrg)+m.mr;
-  h.r=d.r*m.size;h.maxHp=mx;h.maxMp=mana?grow(d.mp,d.mpg)+m.mp:0;
-  if(!init&&!h.dead){h.hp=Math.min(mx,h.hp+Math.max(0,mx-old));h.mp=Math.min(h.maxMp,h.mp+Math.max(0,h.maxMp-oldMp))}
+  h.r=d.r*m.size;h.maxHp=mx;h.maxMp=mxMp;
+  // 最大値の増減は、現在値にも同じだけ反映する（売り買いで回復できないように）
+  if(!init&&!h.dead){h.hp=Math.max(1,Math.min(mx,h.hp+mx-old));h.mp=Math.max(0,Math.min(mxMp,h.mp+mxMp-oldMp))}
 }
 // 前衛（騎士）・後衛（魔導士）・大砲（隊長）。towerCut は塔の1発で減る体力の割合
 const MINION={
@@ -50,10 +60,10 @@ const ccTime=(u,d)=>d*(1-(u.s?.tenacity||0));
 function applyStun(u,d){u.stunT=Math.max(u.stunT,ccTime(u,d));u.dash=null}
 function applyRoot(u,d){u.rootT=Math.max(u.rootT,ccTime(u,d))}
 function applySlow(u,a,d){d=ccTime(u,d);if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
-export function shieldU(u,a,d){u.shield+=a;u.shieldT=Math.max(u.shieldT,d)}
+export function shieldU(u,a,d,src){u.shield+=a*(1+(u.s?.healPower||0));u.shieldT=Math.max(u.shieldT,d);if(src)onAllyAid(src,u)}
 export function buffU(u,m,t){u.buffs.push({m,t})}
 // 回復はすべてここを通す（焼印の回復阻害をまとめてかけるため）
-export function heal(u,a){if(u.dead)return;if(u.burn)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
+export function heal(u,a,src){if(u.dead)return;if(src)onAllyAid(src,u);a*=1+(u.s?.healPower||0);if(u.burn||u.woundT>0)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
 export function addText(x,y,txt,color,size){S.texts.push({x,y,txt:String(txt),color,life:1,size:size||15})}
 export function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=rnd(60,260);S.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.3,.7),max:.7,color,size:rnd(2,5)})}}
 export function ring(x,y,color,r){S.parts.push({ring:1,x,y,r0:10,r1:r,life:.45,max:.45,color})}
@@ -73,7 +83,7 @@ export function dash(h,x,y,o){
 function trigAoe(a){
   const o=a.o;
   if(o.dmg)for(const u of S.units)if((u.kind==='hero'||u.kind==='minion')&&!u.dead&&u.team!==a.team&&Math.hypot(u.x-a.x,u.y-a.y)<o.r+rad(u)*.6){dealDamage(a.src,u,o.dmg,'skill',o.dtype);skillHit(a.src,u,o)}
-  if(o.allyHeal)for(const u of S.HER)if(u.team===a.team&&!u.dead&&Math.hypot(u.x-a.x,u.y-a.y)<o.r)heal(u,o.allyHeal);
+  if(o.allyHeal)for(const u of S.HER)if(u.team===a.team&&!u.dead&&Math.hypot(u.x-a.x,u.y-a.y)<o.r)heal(u,o.allyHeal,a.src);
   if(!a.fired){ring(a.x,a.y,o.color||'#fff',o.r);burst(a.x,a.y,o.color||'#fff',Math.min(26,o.r/8))}
   a.fired=true;
 }
@@ -81,10 +91,15 @@ function trigAoe(a){
 // kind: 'auto'（通常攻撃）/ 'skill' / 'dot'　dtype: 'phys' / 'magic' / 'true'
 // dtype を省くと、通常攻撃は物理、スキルは英雄ごとの種類になる
 export function dealDamage(src,t,amt,kind,dtype,crit){
-  if(!t||t.dead)return 0;
+  if(!t||t.dead||t.stasisT>0)return 0;
   if(isStruct(t)&&isProtected(t))return 0;
   dtype??=kind==='skill'?src?.def?.dmgType||'phys':'phys';
   if(src&&src.kind==='hero'&&src.flags.exec&&t.hp<t.maxHp*.3)amt*=1.25;
+  if(kind==='auto'){
+    if(src?.kind==='hero')for(const b of src.buffs)if(b.m.autoDmg)amt*=1+b.m.autoDmg;
+    amt*=1-(t.s?.autoCut||0);
+    if(has(t,'bulwark')){amt*=.88;if(crit){const c=src.s.critDmg;amt*=(1+(c-1)*.7)/c}}
+  }
   let d=amt;
   if(dtype!=='true'){
     const pen=src?.s;
@@ -95,22 +110,36 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
   t.hp-=d;
   if(src&&src.kind==='hero'&&!src.dead){
     const rate=(kind==='auto'?src.s.ls:0)+src.s.omni;
-    if(rate>0&&d>0)heal(src,d*rate*(t.kind==='hero'?1:.5));
+    if(rate>0&&d>0){
+      const v=d*rate*(t.kind==='hero'?1:.5),over=v-(src.maxHp-src.hp);
+      heal(src,v);
+      // 吸命の大剣：あふれた分はシールド（最大350）
+      if(over>0&&has(src,'overheal')&&src.shield<350){src.shield=Math.min(350,src.shield+over);src.shieldT=Math.max(src.shieldT,3)}
+    }
     if(t.kind==='hero'){t.dmgBy[src.id]=S.gameT;
-      for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team===t.team&&dist(tw,src)<tw.range+rad(src)){tw.target=src;tw.aggroT=2.5}}
+      if(kind==='auto'||kind==='skill')for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team===t.team&&dist(tw,src)<tw.range+rad(src)){tw.target=src;tw.aggroT=2.5}}
     t.lastHeroHit={h:src,t:S.gameT};
   }
   if(d>.5&&(src===S.player||t===S.player))addText(t.x+rnd(-10,10),t.y-rad(t)-12,Math.round(d)+(crit?'！':''),t===S.player?'#ff7b7b':dtype==='magic'?'#d3b4ff':dtype==='true'?'#ffffff':'#ffd27a',crit?22:kind==='auto'?14:16);
   if(t.kind==='hero'&&t.flags.undying&&t.hp>0&&t.hp<t.maxHp*.3&&(t.augT.undying||0)<=S.gameT){t.augT.undying=S.gameT+45;shieldU(t,t.maxHp*.35,3);burst(t.x,t.y,'#9fe8ff',18);ring(t.x,t.y,'#9fe8ff',80)}
+  if(src?.kind==='hero'&&kind==='skill'&&!isStruct(t))onSkillHit(src,t);
+  if(kind==='auto'&&has(t,'thorns')&&src&&!src.dead){dealDamage(t,src,10+.15*t.armor,'item','magic');wound(src)}
   if(t.kind==='tower')towerPlates(t);
   if(t.hp<=0)kill(t,src);
   return d;
 }
 function onTakedown(h){if(h.flags.frenzy){h.cds.Q=h.cds.W=h.cds.E=0;ring(h.x,h.y,'#ff6ad5',70)}}
 function pushFeed(a,at,b,bt,verb){S.feed.push({a,at,b,bt,verb,t:S.gameT});if(S.feed.length>6)S.feed.shift()}
+function clearStatus(t){t.shield=0;t.buffs=[];t.dash=null;t.target=null;t.moveTo=null;t.mark=null;t.markT=0;t.burn=null;t.dot=null;t.woundT=0;t.chillT=0;t.stasisT=0;t.blade=false}
 function kill(t,src){
   if(t.dead)return;
   if(t.kind==='hero'&&t.flags.phoenix&&(t.augT.phoenix||0)<=S.gameT){t.augT.phoenix=S.gameT+150;t.burn=null;t.hp=t.maxHp*.5;burst(t.x,t.y,'#ff8a3d',40);ring(t.x,t.y,'#ffb347',120);addText(t.x,t.y-50,'不死鳥！','#ffb347',20);return}
+  // 守護天使：キルにならず、4秒後にその場で復活
+  if(t.kind==='hero'&&has(t,'angel')&&(t.itemCd.angel||0)<=S.gameT){
+    t.itemCd.angel=S.gameT+300;t.revive={x:t.x,y:t.y};
+    t.dead=true;t.hp=0;t.respawnT=4;clearStatus(t);ring(t.x,t.y,'#fff1b8',130);burst(t.x,t.y,'#fff1b8',30);
+    return;
+  }
   t.dead=true;t.hp=0;
   let killer=src&&src.kind==='hero'?src:null;
   if(!killer&&t.lastHeroHit&&S.gameT-t.lastHeroHit.t<10&&t.lastHeroHit.h.team!==t.team)killer=t.lastHeroHit.h;
@@ -119,7 +148,7 @@ function kill(t,src){
     for(const h of S.HER)if(h.team!==t.team&&!h.dead&&dist(h,t)<1000)gainXp(h,MINION[t.type].xp);
     minionGold(t,src);
   }else if(t.kind==='hero'){
-    t.d++;t.respawnT=6+t.level*1.4;t.shield=0;t.buffs=[];t.dash=null;t.target=null;t.moveTo=null;t.mark=null;t.markT=0;t.burn=null;
+    t.d++;t.respawnT=6+t.level*1.4;clearStatus(t);
     S.score[1-t.team]++;burst(t.x,t.y,t.def.color,30);
     const assists=S.HER.filter(h=>h.team!==t.team&&h!==killer&&t.dmgBy[h.id]&&S.gameT-t.dmgBy[h.id]<10);
     if(killer){killer.k++;gainXp(killer,220+25*t.level);onTakedown(killer)}
@@ -144,7 +173,7 @@ function autoHit(u,t){
   let dmg=u.kind==='hero'?AD(u):u.dmg,crit=false;
   if(u.kind==='hero'){
     // クリティカルは通常攻撃の本体だけにかかる（塔とコアには出ない）
-    if(!isStruct(t)&&Math.random()<u.s.crit){dmg*=1.75;crit=true}
+    if(!isStruct(t)&&Math.random()<u.s.crit){dmg*=u.s.critDmg;crit=true}
     if(u.flags.spirit&&!isStruct(t))dmg+=Math.min(t.kind==='hero'?9999:220,t.maxHp*.04);
     if(u.flags.thunder&&++u.autoCount%4===0){
       const ts=S.units.filter(e=>(e.kind==='hero'||e.kind==='minion')&&!e.dead&&e.team!==u.team&&dist(e,t)<450).sort((a,b)=>dist(a,t)-dist(b,t)).slice(0,3);
@@ -152,6 +181,7 @@ function autoHit(u,t){
     }
   }
   dealDamage(u,t,dmg,'auto','phys',crit);
+  if(u.kind==='hero')onAutoHit(u,t);
 }
 function doAttack(u,t){
   u.face=Math.atan2(t.y-u.y,t.x-u.x);
@@ -171,7 +201,7 @@ export function act(u,dt){
 }
 /* ---------- スキル発動 ---------- */
 export function castAbility(h,k,x,y){
-  if(h.dead||h.stunT>0||h.dash||S.over)return false;
+  if(h.dead||h.stunT>0||h.stasisT>0||h.dash||S.over)return false;
   if(k==='D'||k==='F'){
     const sp=spellOf(h,k);
     if(sp.recast?.(h))return true;
@@ -183,15 +213,21 @@ export function castAbility(h,k,x,y){
   const ab=h.def.ab[k],cost=costOf(h,k);
   if(h.mp<cost){if(h===S.player)addText(h.x,h.y-60,'マナが足りません','#7fb2ff',14);return false}
   h.mp-=cost;ab.cast(h,x,y);
+  if(has(h,'spellblade'))h.blade=true;
   if(k==='Q'&&h.flags.double)later(.3,()=>{if(!h.dead)ab.cast(h,x,y)});
   h.cds[k]=cdOf(h,k);return true;
 }
 export const costOf=(h,k)=>hasMana(h)?Math.round((h.def.ab[k].cost||0)*h.mods.costMul):0;
 export function cdOf(h,k){let cd=h.def.ab[k].cd;if(k==='R')cd*=h.mods.rcd;return cd*100/(100+h.s.haste)}
 /* ---------- 英雄の更新 ---------- */
-function respawn(h){h.dead=false;h.hp=h.maxHp;h.mp=h.maxMp;h.x=h.team?W-150:150;h.y=MIDY+rnd(-80,80);h.stunT=h.rootT=h.slowT=0;h.target=null;h.moveTo=null;h.retreat=false;ring(h.x,h.y,TCOL[h.team],80)}
+function respawn(h){
+  const at=h.revive;h.revive=null;
+  h.dead=false;computeStats(h,true);h.hp=at?h.maxHp*.4:h.maxHp;h.mp=h.maxMp;h.x=at?at.x:h.team?W-150:150;h.y=at?at.y:MIDY+rnd(-80,80);h.stunT=h.rootT=h.slowT=0;h.target=null;h.moveTo=null;h.retreat=false;ring(h.x,h.y,TCOL[h.team],80)}
 function updHero(h,dt){
   for(const k in h.cds)if(h.cds[k]>0)h.cds[k]-=dt;
+  // ボットは、泉にいる間と倒れている間に買い物をする
+  if(canShop(h)){if(!h.isPlayer){h.shopT-=dt;if(h.shopT<=0){h.shopT=1;botShop(h)}}}
+  else h.undo.length=0;
   if(h.dead){h.respawnT-=dt;if(h.respawnT<=0)respawn(h);return}
   if(h.markT>0){h.markT-=dt;if(h.markT<=0)h.mark=null}
   gainXp(h,9*dt);heal(h,h.s.hpRegen*dt);h.mp=Math.min(h.maxMp,h.mp+h.s.mpRegen*dt);
@@ -203,6 +239,8 @@ function updHero(h,dt){
   if(h.flags.familiar){h.augT.fam=(h.augT.fam??12)-dt;if(h.augT.fam<=0){h.augT.fam=12;for(let i=0;i<2;i++){const m=mkMinion(h.team,'melee',h.x+rnd(-30,30),h.y+rnd(-30,30));m.familiar=1}ring(h.x,h.y,TCOL[h.team],70)}}
   if(h.flags.snow){h.augT.snow=(h.augT.snow??2.5)-dt;if(h.augT.snow<=0){const e=S.HER.filter(e=>e.team!==h.team&&!e.dead&&dist(e,h)<900).sort((a,b)=>dist(a,h)-dist(b,h))[0];if(e){h.augT.snow=2.5;shot(h,e.x,e.y,{speed:1200,dist:950,w:26,heroOnly:1,dmg:40+.35*AD(h)+.3*AP(h),dtype:'magic',color:'#e8f6ff',snow:1})}else h.augT.snow=.3}}
   if(h.flags.orbit){h.orbA+=dt*3;const R=rad(h)+70;for(let i=0;i<3;i++){const a=h.orbA+i*2.094,ox=h.x+Math.cos(a)*R,oy=h.y+Math.sin(a)*R;for(const u of S.units){if(u.dead||u.team===h.team||isStruct(u))continue;if(Math.hypot(u.x-ox,u.y-oy)<rad(u)+16&&(h.orbHit[u.id]||0)<S.gameT){h.orbHit[u.id]=S.gameT+.6;dealDamage(h,u,25+.25*AD(h)+.2*AP(h),'skill','magic');burst(ox,oy,'#fff4b0',4)}}}}
+  itemTick(h,dt);
+  if(h.stasisT>0)return;
   if(h.dash){doDash(h,dt);return}
   if(h.stunT>0)return;
   h.atkCd-=dt;
@@ -264,6 +302,9 @@ export function update(dt){
     if(u.stunT>0)u.stunT-=dt;if(u.rootT>0)u.rootT-=dt;
     if(u.slowT>0){u.slowT-=dt;if(u.slowT<=0)u.slowA=0}
     if(u.burn&&!u.dead){const b=u.burn;b.tick-=dt;if(b.tick<=0){b.tick+=IGNITE.duration/IGNITE.ticks;if(--b.left<=0)u.burn=null;dealDamage(b.src,u,b.dmg,'dot','true')}}
+    if(u.woundT>0)u.woundT-=dt;if(u.chillT>0)u.chillT-=dt;if(u.stasisT>0)u.stasisT-=dt;
+    // 業火の魔導書の燃焼
+    if(u.dot&&!u.dead){const o=u.dot;o.tick-=dt;o.t-=dt;if(o.tick<=0){o.tick+=.5;if(o.t<=.01)u.dot=null;dealDamage(o.src,u,u.maxHp*.005,'dot','magic')}}
     if(u.shieldT>0){u.shieldT-=dt;if(u.shieldT<=0)u.shield=0}
     for(let i=u.buffs.length-1;i>=0;i--){u.buffs[i].t-=dt;if(u.buffs[i].t<=0)u.buffs.splice(i,1)}
   }

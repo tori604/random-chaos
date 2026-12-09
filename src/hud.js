@@ -6,6 +6,8 @@ import { AD, AP, SP, hasMana, effMS, effAS, isStruct } from './util.js';
 import { xpNeed, cdOf, costOf } from './combat.js';
 import { spellOf } from './spells.js';
 import { drawSpellIcon } from './spellIcons.js';
+import { ITEMS, ACTIVE, TIER_COLOR, itemDesc } from './items.js';
+import { canShop } from './store.js';
 
 /* ---------- HUD ---------- */
 // HUDのパネルを描き、クリックを通さない範囲として登録する
@@ -48,10 +50,25 @@ export function drawHUD(){
     const sp=spellOf(h,k),id=h.spells[k==='D'?0:1],again=id==='snowball'&&h.markT>0;
     slot(x,py+10,s,k,sp.name,again?0:h.cds[k],sp.cd,false,again?'飛びつく '+h.markT.toFixed(1):'',id);x+=s+gap;
   }
-  // 所持ゴールド
-  ctx.font='800 15px sans-serif';ctx.textAlign='center';
-  const gt=`${Math.floor(h.gold)} G`,gw=ctx.measureText(gt).width+22;
-  hudRect(px+pw+8,py+ph-30,gw,30,8);ctx.fillStyle='rgba(10,16,32,.9)';ctx.fill();ctx.fillStyle='#ffd54a';ctx.fillText(gt,px+pw+8+gw/2,py+ph-15);
+  // アイテム6枠と所持ゴールド
+  const cell=s<50?24:30,iw=cell*3+18,ix=px+pw+8;
+  hudRect(ix,py,iw,ph,12);ctx.fillStyle='rgba(10,16,32,.9)';ctx.fill();ctx.strokeStyle='#33457a';ctx.lineWidth=1.5;ctx.stroke();
+  for(let i=0;i<6;i++){
+    const cx=ix+6+(i%3)*(cell+3),cy=py+10+Math.floor(i/3)*(cell+4),it=ITEMS[h.items[i]];
+    rr(cx,cy,cell,cell,5);ctx.fillStyle='#17203a';ctx.fill();ctx.strokeStyle=it?TIER_COLOR[it.tier]:'#2c3a62';ctx.lineWidth=1.5;ctx.stroke();
+    if(it){
+      ctx.fillStyle='#e8eefc';ctx.textAlign='center';ctx.font=`700 ${cell<28?9:11}px "Zen Kaku Gothic New",sans-serif`;ctx.fillText(it.name.slice(0,2),cx+cell/2,cy+cell/2+1);
+      const p=it.p.find(k=>ACTIVE[k]);
+      if(p){
+        const left=(h.itemCd[p]||0)-S.gameT;
+        if(left>0){rr(cx,cy,cell,cell,5);ctx.fillStyle='rgba(5,8,18,.75)';ctx.fill();ctx.fillStyle='#fff';ctx.fillText(Math.ceil(left),cx+cell/2,cy+cell/2+1)}
+        ctx.fillStyle='#ffe98a';ctx.font='800 9px sans-serif';ctx.fillText(i+1,cx+5,cy+6);
+      }
+      S.hudSlots.push({k:'item',i,x:cx,y:cy,w:cell,h:cell});
+    }
+  }
+  ctx.textAlign='center';ctx.fillStyle='#ffd54a';ctx.font='800 15px sans-serif';ctx.fillText(`${Math.floor(h.gold)} G`,ix+iw/2,py+ph-36);
+  ctx.font='700 10px sans-serif';ctx.fillStyle=canShop(h)?'#7dffb0':'#6b789c';ctx.fillText(canShop(h)?'Pでショップ（購入可）':'Pでショップ',ix+iw/2,py+ph-17);
   const bx=ax,bw=pw-(ax-px)-14,by=py+s+20;
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,bw,16);const tot=Math.max(h.maxHp,h.hp+h.shield);
   ctx.fillStyle='#4fcf6a';ctx.fillRect(bx,by,bw*h.hp/tot,16);if(h.shield>0){ctx.fillStyle='#eef4ff';ctx.fillRect(bx+bw*h.hp/tot,by,bw*h.shield/tot,16)}
@@ -71,7 +88,7 @@ export function drawHUD(){
     for(const [a,b] of lines){ctx.textAlign='left';ctx.fillStyle='#93a3c9';ctx.fillText(a,sx+12,yy);ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText(b,sx+178,yy);yy+=18}
     if(h.augs.length){yy+=8;ctx.textAlign='left';ctx.fillStyle='#f3d27e';ctx.fillText('オーグメント',sx+12,yy);yy+=20;for(const a of h.augs){ctx.fillStyle=TIERC[a.tier];ctx.beginPath();ctx.arc(sx+17,yy,4,0,7);ctx.fill();ctx.fillStyle='#e8eefc';ctx.fillText(a.name,sx+28,yy);yy+=20}}}
   // ミニマップ
-  const mw=Math.min(340,CW*.26),mh=64,mx=CW-mw-12,my=CH-mh-12;
+  const mw=Math.max(120,Math.min(340,CW*.26,CW-(ix+iw)-24)),mh=64,mx=CW-mw-12,my=CH-mh-12;
   if(CW>820){hudRect(mx,my,mw,mh,8);ctx.fillStyle='rgba(10,16,32,.9)';ctx.fill();ctx.strokeStyle='#33457a';ctx.stroke();
     const X=v=>mx+6+(mw-12)*v/W,Y=v=>my+6+(mh-12)*(v-LT)/(LB-LT);
     ctx.fillStyle='#4b5b80';ctx.fillRect(X(0),Y(LT),mw-12,mh-12);
@@ -82,13 +99,15 @@ export function drawHUD(){
   // ツールチップ
   S.hover=S.hudSlots.find(r=>mouse.x>=r.x&&mouse.x<=r.x+r.w&&mouse.y>=r.y&&mouse.y<=r.y+r.h);
   if(S.hover){const k=S.hover.k;let name,desc,cd,cost=0;
+    if(k==='item'){const it=ITEMS[h.items[S.hover.i]];name=it.name;desc=itemDesc(it);cd=null}
+    else
     if(k==='D'||k==='F'){const sp=spellOf(h,k);name=sp.kana?`${sp.name}（${sp.kana}）`:sp.name;desc=sp.desc(h);cd=sp.cd}
     else{const ab=h.def.ab[k];name=ab.name;desc=ab.desc;cd=cdOf(h,k).toFixed(1);cost=costOf(h,k);
       if(h.def.dmgType==='phys')desc+=`（スキルの「攻撃力」はレベル補正込みで ${Math.round(SP(h))}）`}
     ctx.font='13px "Zen Kaku Gothic New",sans-serif';const tw=280,lines=wrap(desc,tw-24),th=46+lines.length*18,tx=clamp(S.hover.x-tw/2+S.hover.w/2,8,CW-tw-8),ty=S.hover.y-th-10;
     rr(tx,ty,tw,th,8);ctx.fillStyle='rgba(8,12,26,.96)';ctx.fill();ctx.strokeStyle='#f3d27e';ctx.stroke();
     ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='700 15px "Zen Kaku Gothic New",sans-serif';ctx.fillText(`${name}`,tx+12,ty+18);
-    ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.textAlign='right';ctx.fillText((cost?`マナ ${cost}　`:'')+`CD ${cd}秒`,tx+tw-12,ty+18);
+    ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.textAlign='right';ctx.fillText(cd===null?'':(cost?`マナ ${cost}　`:'')+`CD ${cd}秒`,tx+tw-12,ty+18);
     ctx.textAlign='left';ctx.fillStyle='#d6def3';ctx.font='13px "Zen Kaku Gothic New",sans-serif';lines.forEach((l,i)=>ctx.fillText(l,tx+12,ty+42+i*18))}
   if(S.amode){ctx.fillStyle='#ffb37d';ctx.font='700 13px sans-serif';ctx.textAlign='center';ctx.fillText('攻撃移動：左クリックで地点を指定（右クリックで取り消し）',CW/2,py-14)}
   // 死亡
@@ -102,5 +121,6 @@ function drawBoard(){
   for(const t of [0,1]){const cx=bx+14+t*bw/2,list=S.HER.filter(h=>h.team===t);ctx.textAlign='left';ctx.fillStyle=TCOL[t];ctx.font='800 16px sans-serif';ctx.fillText(`${TNAME[t]}チーム　${S.score[t]}キル`,cx,by+24);
     list.forEach((h,i)=>{const y=by+58+i*44;ctx.fillStyle=h.def.color;ctx.beginPath();ctx.arc(cx+14,y,14,0,7);ctx.fill();ctx.fillStyle='#10162a';ctx.font='800 14px serif';ctx.textAlign='center';ctx.fillText(h.def.glyph,cx+14,y+1);
       ctx.textAlign='left';ctx.fillStyle=h===S.player?'#f3d27e':'#fff';ctx.font='700 13px sans-serif';ctx.fillText(`${h.name}  Lv${h.level}`,cx+36,y-7);
-      ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.fillText(`${h.k}/${h.d}/${h.a} CS${h.cs}　${h.augs.map(a=>a.name).join('・')}`.slice(0,30),cx+36,y+10)})}
+      ctx.fillStyle='#93a3c9';ctx.font='12px sans-serif';ctx.fillText(`${h.k}/${h.d}/${h.a} CS${h.cs}　${h.items.map(i=>ITEMS[i].name.slice(0,2)).join(' ')}`,cx+36,y+10,bw/2-60);
+      ctx.font='10px sans-serif';ctx.textAlign='right';ctx.fillText(h.augs.map(a=>a.name).join('・'),cx+bw/2-26,y-8,bw/2-170);})}
 }

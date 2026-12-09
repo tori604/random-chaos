@@ -23,7 +23,7 @@
       <button data-d="0">やさしい</button><button data-d="1" class="on">ふつう</button><button data-d="2">つよい</button></div>
     <div class="row"><button id="reroll">引き直す（残り2）</button><button class="main" id="go">出陣する</button></div>
   </div>
-  <div class="keys"><kbd>左クリック</kbd> 地面で移動（押しっぱなしで追従）・敵で攻撃　<kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> スキル（マウス方向へ発動、Rはレベル6から）　<kbd>D</kbd><kbd>F</kbd> サブスペル（雪玉は命中後もう一度押すと飛びつく）　<kbd>A</kbd>＋左クリック 攻撃移動（途中の敵と戦いながら進む。右クリックで取り消し）　<kbd>S</kbd> 停止　<kbd>Tab</kbd> スコア　<kbd>Esc</kbd> 一時停止</div>
+  <div class="keys"><kbd>左クリック</kbd> 地面で移動（押しっぱなしで追従）・敵で攻撃　<kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> スキル（マウス方向へ発動、Rはレベル6から）　<kbd>D</kbd><kbd>F</kbd> サブスペル（雪玉は命中後もう一度押すと飛びつく）　<kbd>A</kbd>＋左クリック 攻撃移動（途中の敵と戦いながら進む。右クリックで取り消し）　<kbd>P</kbd> ショップ（泉の中か死亡中に購入）　<kbd>1</kbd>〜<kbd>6</kbd> アイテム使用　<kbd>S</kbd> 停止　<kbd>Tab</kbd> スコア　<kbd>Esc</kbd> 一時停止</div>
 </div></div>
 
 <div class="ov hidden" id="aug"><div class="panel" style="max-width:860px">
@@ -38,5 +38,14 @@
   <div style="overflow-x:auto"><table class="res" id="overTable"></table></div>
   <div class="row" style="justify-content:center"><button class="main" id="again">もう一戦</button></div>
 </div></div>
+<div id="shop" class="hidden">
+  <div class="sh"><b>ショップ</b><span class="g" id="shopGold"></span><span id="shopWhere"></span><span class="sp"></span><button type="button" id="shopUndo">取り消し</button><button type="button" id="shopClose">閉じる（P）</button></div>
+  <div class="lb">おすすめビルド</div><div class="rec" id="shopRec"></div>
+  <div class="tabs" id="shopTabs"></div>
+  <div class="grid" id="shopGrid"></div>
+  <div class="det" id="shopDetail">アイテムにマウスを重ねると、効果が表示されます。左クリックで購入、持ち物を右クリックで売却します。</div>
+  <div class="msg" id="shopMsg"></div>
+  <div class="lb">持ち物（右クリックで売る）</div><div class="inv" id="shopInv"></div>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

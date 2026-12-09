@@ -24,6 +24,8 @@ Three.js はビルド時に同梱し、遊ぶときに外部から読み込ま�
 - ゲーム座標 (x, y) は3D空間の (x, 高さ, y) に置く。ロジックは描画に依存させない
 - `window.__game`：テスト用フック（`update(dt)` を直接回してボット同士の試合を早回しできる）
 - `scripts/botmatch.js`：ボット同士の自動対戦（`npm test`）
+- `economy.js`（ゴールド）、`items.js`（アイテム63種とおすすめビルド）、`itemEffects.js`（固有効果）、`store.js`（売買の規則とボットの買い物）、`shop.js`（ショップ画面）
+- 4番で英雄を足すときは、`items.js` の `BUILDS` におすすめビルドも足す
 - 能力値は `h.s`（攻撃力・魔力など）と `h.armor` / `h.mr`。スキルの威力は `util.js` の `SP(h)`。ダメージは `dealDamage(src,t,amt,kind,dtype)`、行動妨害は `applyStun` / `applyRoot` / `applySlow` を通す
 - `backup/`：移行前の版（手元だけの参照用。Gitには入れない）
 
