@@ -23,9 +23,9 @@ export const BATCH4=[
   }}}},
 
 {id:'marielle',name:'マリエル',title:'屋敷のメイド長',role:'サポート',glyph:'掃',color:'#e8e0d0',dmgType:'magic',ap:48,apg:10,
- ...st(640,105,380,30,54,3,.63,.02,30,4.5,30,1.3,335,150,1.5,2),r:23,ab:{
- Q:{name:'モップ払い',cd:7,cost:50,desc:'前方の扇形を払い、50＋60%魔力。当たった敵を少し押し返す。',ai:{type:'self',range:220},
-  cast(h,x,y){sector(h,x,y,{len:220,ang:.8,dmg:50+.6*SP(h),push:120,color:'#e8e0d0'})}},
+ ...st(800,131,380,30,54,3,.63,.02,30,4.5,30,1.3,335,150,1.5,2),r:23,ab:{
+ Q:{name:'モップ払い',cd:7,cost:50,desc:'前方の扇形を払い、83＋99%魔力。当たった敵を少し押し返す。',ai:{type:'self',range:220},
+  cast(h,x,y){sector(h,x,y,{len:220,ang:.8,dmg:83+.99*SP(h),push:120,color:'#e8e0d0'})}},
  W:{name:'完璧な給仕',cd:14,cost:70,desc:'味方英雄のもとへ素早く移動し、その味方を 80＋80%魔力 回復する。',ai:{type:'ally',range:900,self:false,hp:.7},
   cast(h,x,y){
     const a=pickAlly(h,x,y,900,false);

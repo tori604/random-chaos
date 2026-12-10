@@ -19,20 +19,20 @@ export const BATCH1=[
   cast(h){aoe(h,h.x,h.y,{r:400,delay:1.2,dmg:140+1.0*SP(h),stun:1,color:'#fff27a'})}}}},
 
 {id:'cannon',name:'カノン',title:'鋼鉄の砲撃手',role:'マークスマン',glyph:'砲',color:'#9aa7b8',dmgType:'phys',curve:[60,11],
- ...st(610,100,330,35,58,3,.64,.03,25,4.5,30,1.3,325,357,1.2,1.6),r:22,proj:'#ffd9a0',ab:{
- Q:{name:'榴弾',cd:6,cost:50,desc:'指定した地点に砲弾を撃ち、0.6秒後に範囲へ 60＋90%攻撃力。',ai:{type:'aoe',range:700},
-  cast(h,x,y){const p=clampRange(h,x,y,700);aoe(h,p.x,p.y,{r:150,delay:.6,dmg:60+.9*SP(h),color:'#ffb347'})}},
+ ...st(573,94,330,35,58,3,.64,.03,25,4.5,30,1.3,325,357,1.2,1.6),r:22,proj:'#ffd9a0',ab:{
+ Q:{name:'榴弾',cd:6,cost:50,desc:'指定した地点に砲弾を撃ち、0.6秒後に範囲へ 53＋80%攻撃力。',ai:{type:'aoe',range:700},
+  cast(h,x,y){const p=clampRange(h,x,y,700);aoe(h,p.x,p.y,{r:150,delay:.6,dmg:53+.8*SP(h),color:'#ffb347'})}},
  W:{name:'設置砲台',cd:14,cost:70,desc:'その場に砲台を置く。8秒間、近くの敵を自動で撃つ（1発 20＋30%攻撃力）。砲台は壊せる。',ai:{type:'aoe',range:420},
   cast(h,x,y){const p=clampRange(h,x,y,350);placeTurret(h,p.x,p.y,{id:'cannon',hp:350,life:8,as:.9,range:420,dmg:o=>20+.3*SP(o),dtype:'phys',color:'#9aa7b8',max:1})}},
- E:{name:'反動ジャンプ',cd:10,cost:50,desc:'マウスと逆方向へ跳び、元いた場所で 40＋50%攻撃力 の小さな爆発。',ai:{type:'escape',invert:1},
-  cast(h,x,y){aoe(h,h.x,h.y,{r:150,delay:0,dmg:40+.5*SP(h),color:'#ffb347'});dash(h,2*h.x-x,2*h.y-y,{dist:330,speed:1500})}},
- R:{name:'一斉砲撃',cd:60,cost:100,desc:'3秒間、マウス方向の扇形に砲弾を連射（1発 25＋35%攻撃力）。',ai:{type:'shot',range:800,speed:1500},
+ E:{name:'反動ジャンプ',cd:10,cost:50,desc:'マウスと逆方向へ跳び、元いた場所で 36＋45%攻撃力 の小さな爆発。',ai:{type:'escape',invert:1},
+  cast(h,x,y){aoe(h,h.x,h.y,{r:150,delay:0,dmg:36+.45*SP(h),color:'#ffb347'});dash(h,2*h.x-x,2*h.y-y,{dist:330,speed:1500})}},
+ R:{name:'一斉砲撃',cd:60,cost:100,desc:'3秒間、マウス方向の扇形に砲弾を連射（1発 22＋31%攻撃力）。',ai:{type:'shot',range:800,speed:1500},
   cast(h,x,y){
     const a=Math.atan2(y-h.y,x-h.x)||0;h.face=a;
     for(let i=0;i<15;i++)later(i*.2,()=>{
       if(h.dead||h.stunT>0)return;
       const s=a+rnd(-.28,.28);
-      shot(h,h.x+Math.cos(s)*100,h.y+Math.sin(s)*100,{speed:1500,dist:820,w:36,dmg:25+.35*SP(h),color:'#ffcf70'});
+      shot(h,h.x+Math.cos(s)*100,h.y+Math.sin(s)*100,{speed:1500,dist:820,w:36,dmg:22+.31*SP(h),color:'#ffcf70'});
     });
   }}}},
 

@@ -38,7 +38,7 @@ export function computeStats(h,init){
     hpRegen:d.hpr*(1+m.hpRegenPct),mpRegen:mana?(d.mpr+.05*(L-1))*(1+m.mpRegenPct):0,
   };
   h.armor=grow(d.armor,d.armorg)+m.armor;h.mr=grow(d.mr,d.mrg)+m.mr;
-  h.r=d.r*m.size;h.maxHp=mx*(d.hpMul||1);h.maxMp=mxMp;
+  h.r=d.r*m.size;h.maxHp=mx;h.maxMp=mxMp;
   // 最大値の増減は、現在値にも同じだけ反映する（売り買いで回復できないように）
   if(!init&&!h.dead){h.hp=Math.max(1,Math.min(mx,h.hp+mx-old));h.mp=Math.max(0,Math.min(mxMp,h.mp+mxMp-oldMp))}
 }
@@ -141,7 +141,6 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
   if(isStruct(t)&&isProtected(t))return 0;
   dtype??=kind==='skill'?src?.def?.dmgType||'phys':'phys';
   if(src&&src.kind==='hero'&&src.flags.exec&&t.hp<t.maxHp*.3)amt*=1.25;
-  if(src?.def?.dmgMul&&kind!=='redirect')amt*=src.def.dmgMul; // 英雄ごとの与ダメージの調整（heroes/tuning.js）
   if(kind==='auto'){
     if(src?.kind==='hero')for(const b of src.buffs)if(b.m.autoDmg)amt*=1+b.m.autoDmg;
     amt*=1-(t.s?.autoCut||0);
