@@ -1,8 +1,8 @@
 // アイテムの固有効果
 import { dist, S } from './state.js';
-import { AD, isStruct } from './util.js';
+import { AD, AP, isStruct } from './util.js';
 import { ITEMS, ACTIVE } from './items.js';
-import { dealDamage, shieldU, buffU, computeStats, burst, ring, pushAway } from './combat.js';
+import { dealDamage, shieldU, buffU, computeStats, burst, ring, pushAway, aoe } from './combat.js';
 
 export const has=(u,p)=>!!u?.passives?.has(p);
 
@@ -32,6 +32,10 @@ export function onSkillHit(src,t){
   if(has(src,'woundSkill'))wound(t);
   if(has(src,'burnbook'))t.dot={src,t:3,tick:.5};
   else if(src.flags.burnaug&&(!t.dot||t.dot.src!==src))t.dot={src,t:3,tick:.5,pct:.004}; // 燃え広がる炎：3秒間、毎秒 最大体力の0.8%
+  if(src.flags.storm&&S.gameT-(src.augT.stormLast??-1)>.08){ // 魔力の嵐：スキルを3回当てるごと（同時に当たった複数の敵は1回）に、周りへ魔力60%の衝撃波
+    src.augT.stormLast=S.gameT;
+    if((src.augT.storm=(src.augT.storm||0)+1)>=3){src.augT.storm=0;aoe(src,src.x,src.y,{r:240,delay:0,dmg:.6*AP(src),dtype:'magic',color:'#b58cff'})}
+  }
   if(src.flags.shock&&!(t.shockT>S.gameT)){t.shockT=S.gameT+4;pushAway(t,src,110)} // 衝撃波：少し押し返す（同じ敵には4秒に1回）
   if(has(src,'tear')&&src.tearMana<360&&S.gameT>=src.tearNext){src.tearNext=S.gameT+1;src.tearMana+=6;computeStats(src)}
 }

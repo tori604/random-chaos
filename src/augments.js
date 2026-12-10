@@ -41,6 +41,14 @@ const AUGS=[
 {id:'snow',tier:'prism',tags:['雪玉'],name:'雪玉砲台',desc:'2.5秒ごとに近くの敵英雄へ自動で雪玉（40＋攻撃力35%＋魔力30%）。',apply:h=>h.flags.snow=1},
 {id:'phoenix',tier:'prism',tags:['耐久'],name:'不死鳥の羽',desc:'倒されると体力50%でその場で復活（150秒に1回）。',apply:h=>h.flags.phoenix=1},
 {id:'frenzy',tier:'prism',tags:['スキル回転'],name:'狂乱',desc:'キルかアシストでQ・W・Eのクールダウンが即座に回復。',apply:h=>h.flags.frenzy=1},
+{id:'corridor',tier:'prism',tags:['スキル回転'],name:'無限回廊',desc:'スキルを使うたびに、ほかのスキル（Rを含む）のクールダウンが1秒縮む。',apply:h=>h.flags.corridor=1},
+{id:'stormsurge',tier:'prism',tags:['魔力'],name:'魔力の嵐',desc:'スキルを3回当てるごとに、自分の周りに魔力60%の衝撃波。',apply:h=>h.flags.storm=1},
+{id:'blades',tier:'prism',tags:['通常攻撃'],name:'千の刃',desc:'通常攻撃が2連続で出る（2回目は50%のダメージ）。',apply:h=>h.flags.blades=1},
+{id:'vampking',tier:'prism',tags:['回復'],name:'吸血鬼の王',desc:'オムニヴァンプ 20%。満タンを超えて回復した分は、最大400までのシールドになる。',apply:h=>{h.mods.omni+=.2;h.flags.vampking=1}},
+{id:'shadow',tier:'prism',tags:['召喚'],name:'影の分身',desc:'10秒ごとに自分の分身が現れ、次に使ったスキルを真似して撃つ（ダメージ40%。ダッシュなど自分を動かす動きは真似しない）。',apply:h=>h.flags.shadow=1},
+{id:'goldaura',tier:'prism',tags:['ゴールド'],name:'黄金の加護',desc:'持っているゴールド100ごとに、攻撃力 +1 と魔力 +2（上限：攻撃力+40、魔力+80）。',apply:h=>h.flags.goldblessing=1},
+{id:'thunder2',tier:'prism',tags:['アップグレード'],up:'thunder',name:'雷鳴・改',desc:'雷鳴が連鎖5体になり、ダメージ2倍（雷鳴を持っているときだけ出る）。',apply:h=>h.flags.thunder2=1},
+{id:'undying2',tier:'prism',tags:['アップグレード'],up:'undying',name:'不屈・極',desc:'不屈のクールダウンが20秒になり、シールド中は行動妨害を受けない（不屈を持っているときだけ出る）。',apply:h=>h.flags.undying2=1},
 {id:'time',tier:'prism',tags:['スキル回転'],name:'時の加速',desc:'スキルヘイスト +70、移動速度 +25。',apply:h=>{h.mods.haste+=70;h.mods.ms+=25}},
 ];
 export const TIERN={silver:'シルバー',gold:'ゴールド',prism:'プリズム'},TIERC={silver:'#cfd8e8',gold:'#f3d27e',prism:'#e2b8ff'};

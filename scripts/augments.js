@@ -23,8 +23,8 @@ const out = await page.evaluate(async only => {
   const start = (def, spells) => {
     g.randomizePick(); g.startGame(); g.chooseAug(0); g.player.isPlayer = false;
     const p = g.player; p.def = def; if (spells) p.spells = spells;
-    p.augs.length = 0; p.flags = {}; for (const k in p.mods) p.mods[k] = (k === 'costMul' || k === 'size' || k === 'rcd') ? 1 : 0;
-    p.items = []; p.level = 18; C.computeStats(p, true); p.hp = p.maxHp; p.mp = p.maxMp;
+    p.augs.length = 0; p.flags = {}; p.augT = {}; p.auras = []; for (const k in p.mods) p.mods[k] = (k === 'costMul' || k === 'size' || k === 'rcd') ? 1 : 0;
+    p.items = []; p.cds.D = p.cds.F = 1e9; /* サブスペル（雪玉の200ダメージなど）が勝手に出ないように */ p.level = 18; C.computeStats(p, true); p.hp = p.maxHp; p.mp = p.maxMp;
     return p;
   };
   const snap = h => JSON.stringify([h.s, h.armor, h.mr, h.maxHp, h.maxMp, Object.keys(h.flags), h.mods]);
@@ -48,11 +48,13 @@ const out = await page.evaluate(async only => {
     for (const h of g.HER) if (h !== p) { h.stunT = 1e9; h.aiT = 1e9 }
     for (const u of g.units) if (u.kind === 'minion' || u.kind === 'tower') u.dead = true; // 邪魔が入らないように
     S.timers.length = 0; S.nextWave = 1e9;
-    const e = dummy(); e.x = p.x + 200; e.y = p.y; e.armor = e.mr = 0; e.maxHp = e.hp = 1e5; e.shield = 0; e.dead = false; e.respawnT = 0;
+    const e = dummy(); e.def = { ...heroDef(d => d.id === 'gard'), hp: 1e5, hpg: 0 }; e.level = 18; /* 的の体力は、再計算されても減らないように定義ごと大きくする */ C.computeStats(e, true); // 相手は毎回同じ英雄にする
+    e.x = p.x + 200; e.y = p.y; e.armor = e.mr = 0; e.maxHp = e.hp = 1e5; e.shield = 0; e.dead = false; e.respawnT = 0;
     if (aug) g.applyAug(p, g.AUGS.find(b => b.id === aug));
     p.x = 2300; p.y = 400; e.x = 2500; e.y = 400; p.mods.armor = 0;
     return { p, e };
   };
+  const who = e => Object.keys(e.dmgBy).map(id => { const u = g.units.find(u => u.id === +id); return u ? u.kind + ':' + (u.def?.id || '') : id }).join(','); // 敵に当てた相手（原因調べ用）
   const should = id => !only || only === id;
   const gar = heroDef(d => d.id === 'garou'), mage = heroDef(d => d.id === 'lumina');
   if (should('greed')) { // ラストヒット +50%
@@ -64,15 +66,15 @@ const out = await page.evaluate(async only => {
   }
   if (should('snowcraft')) { // 雪玉：CD半分、ダメージ2倍
     const { p, e } = setup(mage, 'snowcraft', ['snowball', 'flash']);
-    C.castAbility(p, 'D', e.x, e.y);
+    p.cds.D = 0; C.castAbility(p, 'D', e.x, e.y);
     const pr = S.projs.at(-1);
     note('snowcraft', '雪玉職人', near(p.cds.D, 20) && pr && near(pr.o.dmg, (20 + 10 * p.level) * 2), `CD ${p.cds.D}（期待 20）、ダメージ ${pr?.o.dmg}（期待 ${(20 + 10 * p.level) * 2}）`);
   }
   if (should('slayer')) { // 自分より体力が2倍の敵に +20%
-    const { p, e } = setup(gar, 'slayer'); e.maxHp = e.hp = p.maxHp * 2;
+    const { p, e } = setup(gar, 'slayer'); e.def = { ...e.def, hp: p.maxHp * 2 }; C.computeStats(e, true); e.hp = e.maxHp;
     const h0 = e.hp; C.dealDamage(p, e, 100, 'skill', 'true');
     note('slayer', '巨人殺し', near(h0 - e.hp, 120), `ダメージ ${(h0 - e.hp).toFixed(1)}（期待 120）`);
-    const q = setup(gar, null); q.e.maxHp = q.e.hp = q.p.maxHp * 2; const h1 = q.e.hp; C.dealDamage(q.p, q.e, 100, 'skill', 'true');
+    const q = setup(gar, null); q.e.def = { ...q.e.def, hp: q.p.maxHp * 2 }; C.computeStats(q.e, true); q.e.hp = q.e.maxHp; const h1 = q.e.hp; C.dealDamage(q.p, q.e, 100, 'skill', 'true');
     note('slayer', '巨人殺し（付けない場合）', near(h1 - q.e.hp, 100), `ダメージ ${(h1 - q.e.hp).toFixed(1)}（期待 100）`);
   }
   if (should('shock')) { // 押し返し（4秒に1回）
@@ -114,6 +116,65 @@ const out = await page.evaluate(async only => {
     const { p } = setup(gar, null); const ad0 = p.s.ad, ap0 = p.s.ap; const def0 = p.armor + p.mr;
     g.applyAug(p, g.AUGS.find(b => b.id === 'convert'));
     note('convert', '鋼の変換', near(p.s.ad - ad0, def0 * .25, .02) && near(p.s.ap - ap0, def0 * .25, .02), `攻撃力 +${(p.s.ad - ad0).toFixed(1)}・魔力 +${(p.s.ap - ap0).toFixed(1)}（期待 ${(def0 * .25).toFixed(1)}）`);
+  }
+
+  const run = n => { for (let i = 0; i < n; i++) g.update(1 / 60) };
+  const noAuto = p => { p.atkCd = 1e9 }; // 通常攻撃を止める
+  const noSkills = (p, ...keep) => { for (const k of ['Q', 'W', 'E', 'R']) if (!keep.includes(k)) p.cds[k] = 1e9 }; // ボットが勝手に撃たないように、スキルを止める
+  if (should('corridor')) { // 無限回廊：ほかのスキルが1秒縮む
+    const { p, e } = setup(mage, 'corridor'); noAuto(p); p.cds.W = 10; p.cds.E = 10; p.cds.R = 10; p.mp = p.maxMp;
+    C.castAbility(p, 'Q', e.x, e.y);
+    note('corridor', '無限回廊', near(p.cds.W, 9, .001) && near(p.cds.R, 9, .001) && p.cds.E < 9.01, `W ${p.cds.W.toFixed(2)}・E ${p.cds.E.toFixed(2)}・R ${p.cds.R.toFixed(2)}（期待 9）`);
+  }
+  if (should('stormsurge')) { // 魔力の嵐：3回目で衝撃波（魔力60%）
+    const { p, e } = setup(mage, 'stormsurge'); noAuto(p); noSkills(p); const ap = p.s.ap;
+    const hits = [];
+    for (let i = 0; i < 3; i++) { const h0 = e.hp; C.dealDamage(p, e, 1, 'skill', 'true'); run(6); hits.push(h0 - e.hp) }
+    note('stormsurge', '魔力の嵐', hits[0] < 2 && hits[1] < 2 && near(hits[2], 1 + .6 * ap, .03), `1〜3回目の被ダメージ ${hits.map(v => v.toFixed(0))}（3回目は 1＋魔力60%＝${(1 + .6 * ap).toFixed(0)}）`);
+  }
+  if (should('blades')) { // 千の刃：通常攻撃が1.5倍になる
+    const { p, e } = setup(gar, 'blades'); noSkills(p); p.target = e; e.x = p.x + 100; e.y = p.y; p.atkCd = 0;
+    let first = 0, total = 0, t = 0; const log = [];
+    for (let i = 0; i < 90; i++) { const h0 = e.hp; g.update(1 / 60); const d = h0 - e.hp; if (d > 0) { log.push(i + ':' + d.toFixed(0)); if (!first) { first = d; t = i } if (i - t < 20) total += d } }
+    note('blades', '千の刃', first > 0 && near(total, first * 1.5, .06), `1回目 ${first.toFixed(0)}、0.3秒間の合計 ${total.toFixed(0)}（期待 ${(first * 1.5).toFixed(0)}）[${log.join(' ')}] 敵 ${e.def.id} 当てた相手 ${who(e)}`);
+  }
+  if (should('vampking')) { // 吸血鬼の王：オムニヴァンプ20%、あふれた分がシールド
+    const { p, e } = setup(gar, 'vampking'); noAuto(p); noSkills(p); p.hp = p.maxHp; C.dealDamage(p, e, 1000, 'skill', 'true');
+    note('vampking', '吸血鬼の王', near(p.s.omni, .2, .01) && near(p.shield, 200, .03), `オムニヴァンプ ${p.s.omni.toFixed(2)}、シールド ${p.shield.toFixed(0)}（期待 200）`);
+    p.shield = 0; C.dealDamage(p, e, 5000, 'skill', 'true');
+    note('vampking', '吸血鬼の王（上限）', p.shield <= 400.5 && p.shield > 399, `シールド ${p.shield.toFixed(0)}（上限 400）`);
+  }
+  if (should('shadow')) { // 影の分身：次のスキルが、もう一度40%で撃たれる
+    const meas = aug => {
+      const { p, e } = setup(mage, aug); noAuto(p); noSkills(p, 'Q'); p.mp = p.maxMp; e.x = p.x + 300; e.y = p.y;
+      const h0 = e.hp; C.castAbility(p, 'Q', e.x, e.y); run(90); return h0 - e.hp;
+    };
+    const base = meas(null), withS = meas('shadow');
+    note('shadow', '影の分身', base > 0 && near(withS / base, 1.4, .08), `ダメージ ${base.toFixed(0)}→${withS.toFixed(0)}（期待 1.4倍、実際 ${(withS / base).toFixed(2)}倍）`);
+  }
+  if (should('goldaura')) { // 黄金の加護：ゴールド100ごとに 攻撃力+1・魔力+2（上限 40・80）
+    const { p } = setup(gar, 'goldaura'); p.gold = 0; run(20); const ad0 = p.s.ad, ap0 = p.s.ap;
+    p.gold = 3000; run(20);
+    const a1 = p.s.ad - ad0, b1 = p.s.ap - ap0;
+    p.gold = 99999; run(20);
+    note('goldaura', '黄金の加護', near(a1, 30, .03) && near(b1, 60, .03) && near(p.s.ad - ad0, 40, .03) && near(p.s.ap - ap0, 80, .03), `3000G：攻撃力 +${a1.toFixed(0)}・魔力 +${b1.toFixed(0)}（期待 30・60）、上限：+${(p.s.ad - ad0).toFixed(0)}・+${(p.s.ap - ap0).toFixed(0)}（期待 40・80）`);
+  }
+  if (should('thunder2')) { // 雷鳴・改：連鎖のダメージが2倍
+    const chain = both => {
+      const { p, e } = setup(gar, 'thunder'); if (both) g.applyAug(p, g.AUGS.find(b => b.id === 'thunder2'));
+      noSkills(p); p.target = e; e.x = p.x + 100; e.y = p.y; p.atkCd = 0; p.autoCount = 3; const ad = p.s.ad, ap = p.s.ap;
+      let d = 0; for (let i = 0; i < 60 && !d; i++) { const h0 = e.hp; g.update(1 / 60); d = h0 - e.hp }
+      return { d: d - ad, c: 50 + .4 * ad + .3 * ap };
+    };
+    const a = chain(false), b = chain(true);
+    note('thunder2', '雷鳴・改', near(a.d, a.c, .05) && near(b.d, b.c * 2, .05), `連鎖 ${a.d.toFixed(0)}→${b.d.toFixed(0)}（期待 ${a.c.toFixed(0)}→${(b.c * 2).toFixed(0)}）`);
+  }
+  if (should('undying2')) { // 不屈・極：シールド中は行動妨害なし、CD20秒
+    const { p, e } = setup(gar, 'undying'); g.applyAug(p, g.AUGS.find(b => b.id === 'undying2')); noAuto(p); noSkills(p);
+    p.shield = 100; p.shieldT = 5; C.applyStun(p, 2); const immune = p.stunT === 0;
+    p.shield = 0; C.applyStun(p, 2); const normal = p.stunT > 0; p.stunT = 0;
+    p.hp = p.maxHp * .2; C.dealDamage(e, p, 1, 'skill', 'true');
+    note('undying2', '不屈・極', immune && normal && near(p.augT.undying - S.gameT, 20, .02), `シールド中の行動妨害 ${immune ? 'なし' : 'あり'}、ないとき ${normal ? 'あり' : 'なし'}、CD ${(p.augT.undying - S.gameT).toFixed(1)}秒（期待 20）`);
   }
   return res;
 }, only);

@@ -27,6 +27,7 @@ export function computeStats(h,init){
   if(has(h,'tear'))m.mp+=h.tearMana;
   if(h.eternal&&has(h,'eternity')){m.hp+=10*h.eternal;m.mp+=10*h.eternal;m.ap+=3*h.eternal}
   const mana=d.mp>0,mx=grow(d.hp,d.hpg)*(1+m.hpPct)+m.hp,mxMp=mana?grow(d.mp,d.mpg)+m.mp:0;
+  if(h.flags.goldblessing){const n=Math.floor(h.gold/100);m.ad+=Math.min(40,n);m.ap+=Math.min(80,n*2)} // 黄金の加護：ゴールド100ごとに 攻撃力+1・魔力+2
   if(has(h,'awe'))m.ap+=mxMp*.01;
   if(has(h,'muramana'))m.ad+=mxMp*.025;
   h.s={
@@ -60,13 +61,15 @@ export function mkCore(team,x){return mkUnit({kind:'core',team,x,y:MIDY,r:62,max
 /* ---------- 効果 ---------- */
 // 行動妨害はここを通す（行動妨害耐性で時間が短くなる）
 const ccTime=(u,d)=>d*(1-(u.s?.tenacity||0));
-export function applyStun(u,d){u.stunT=Math.max(u.stunT,ccTime(u,d));u.dash=null;cancelChannel(u)}
-export function applyRoot(u,d){u.rootT=Math.max(u.rootT,ccTime(u,d))}
+// 不屈・極：シールドがある間は、行動妨害を受けない
+const ccImmune=u=>u.flags?.undying2&&u.shield>0;
+export function applyStun(u,d){if(ccImmune(u))return;u.stunT=Math.max(u.stunT,ccTime(u,d));u.dash=null;cancelChannel(u)}
+export function applyRoot(u,d){if(ccImmune(u))return;u.rootT=Math.max(u.rootT,ccTime(u,d))}
 // 詠唱は、スタン・恐怖・魅了・強制移動で中断される
 function cancelChannel(u){if(u.channelT>0){u.channelT=0;u.auras=u.auras.filter(a=>!a.channel)}}
 // 恐怖：術者から離れる向きに勝手に歩く。魅了：術者の方へ勝手に歩く（どちらもスキルと攻撃ができない）
-export function applyFear(u,d,from){u.fearT=Math.max(u.fearT,ccTime(u,d));u.fearFrom=from;u.charmT=0;u.dash=null;u.target=null;u.moveTo=null;cancelChannel(u)}
-export function applyCharm(u,d,by){u.charmT=Math.max(u.charmT,ccTime(u,d));u.charmBy=by;u.fearT=0;u.dash=null;u.target=null;u.moveTo=null;cancelChannel(u)}
+export function applyFear(u,d,from){if(ccImmune(u))return;u.fearT=Math.max(u.fearT,ccTime(u,d));u.fearFrom=from;u.charmT=0;u.dash=null;u.target=null;u.moveTo=null;cancelChannel(u)}
+export function applyCharm(u,d,by){if(ccImmune(u))return;u.charmT=Math.max(u.charmT,ccTime(u,d));u.charmBy=by;u.fearT=0;u.dash=null;u.target=null;u.moveTo=null;cancelChannel(u)}
 // 引き寄せ・押し返し・打ち上げ先への移動。行動妨害耐性は効かない
 export function forceMove(u,tx,ty,speed){if(isStruct(u)||u.kind==='turret')return;u.forced={tx,ty,speed};u.dash=null;u.moveTo=null;cancelChannel(u)}
 export function pullToward(t,src,gap=70,speed=1500){const a=Math.atan2(t.y-src.y,t.x-src.x),d=rad(src)+rad(t)+gap;forceMove(t,src.x+Math.cos(a)*d,src.y+Math.sin(a)*d,speed)}
@@ -90,7 +93,7 @@ function involuntary(u,dt){
   }
   return false;
 }
-export function applySlow(u,a,d){d=ccTime(u,d);if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
+export function applySlow(u,a,d){if(ccImmune(u))return;d=ccTime(u,d);if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
 export function shieldU(u,a,d,src){u.shield+=a*(1+(u.s?.healPower||0));u.shieldT=Math.max(u.shieldT,d);if(src){onAllyAid(src,u);if(S.cur)recHit(src,u)}}
 // key を付けると、同じ種類の強化は重ならず、時間だけ更新される
 export function buffU(u,m,t,key){
@@ -145,6 +148,7 @@ function trigAoe(a){
 // dtype を省くと、通常攻撃は物理、スキルは英雄ごとの種類になる
 export function dealDamage(src,t,amt,kind,dtype,crit){
   if(!t||t.dead||t.stasisT>0)return 0;
+  if(src&&src.cloneOf){amt*=.4;src=src.cloneOf} // 影の分身が与えるダメージは、持ち主のものとして40%
   if(isStruct(t)&&isProtected(t))return 0;
   if(S.cur&&kind==='skill')recHit(src,t);
   dtype??=kind==='skill'?src?.def?.dmgType||'phys':'phys';
@@ -179,14 +183,15 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
       const v=d*rate*(t.kind==='hero'?1:.5),over=v-(src.maxHp-src.hp);
       heal(src,v);
       // 吸命の大剣：あふれた分はシールド（最大350）
-      if(over>0&&has(src,'overheal')&&src.shield<350){src.shield=Math.min(350,src.shield+over);src.shieldT=Math.max(src.shieldT,3)}
+      const cap=src.flags.vampking?400:has(src,'overheal')?350:0; // 吸命の大剣は350、吸血鬼の王は400まで
+      if(over>0&&cap&&src.shield<cap){src.shield=Math.min(cap,src.shield+over);src.shieldT=Math.max(src.shieldT,3)}
     }
     if(t.kind==='hero'){t.dmgBy[src.id]=S.gameT;
       if(kind==='auto'||kind==='skill')for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team===t.team&&dist(tw,src)<tw.range+rad(src)){tw.target=src;tw.aggroT=2.5}}
     t.lastHeroHit={h:src,t:S.gameT};
   }
   if(d>.5&&(src===S.player||t===S.player))addText(t.x+rnd(-10,10),t.y-rad(t)-12,Math.round(d)+(crit?'！':''),t===S.player?'#ff7b7b':dtype==='magic'?'#d3b4ff':dtype==='true'?'#ffffff':'#ffd27a',crit?22:kind==='auto'?14:16);
-  if(t.kind==='hero'&&t.flags.undying&&t.hp>0&&t.hp<t.maxHp*.3&&(t.augT.undying||0)<=S.gameT){t.augT.undying=S.gameT+45;shieldU(t,t.maxHp*.35,3);burst(t.x,t.y,'#9fe8ff',18);ring(t.x,t.y,'#9fe8ff',80)}
+  if(t.kind==='hero'&&t.flags.undying&&t.hp>0&&t.hp<t.maxHp*.3&&(t.augT.undying||0)<=S.gameT){t.augT.undying=S.gameT+(t.flags.undying2?20:45);shieldU(t,t.maxHp*.35,3);burst(t.x,t.y,'#9fe8ff',18);ring(t.x,t.y,'#9fe8ff',80)}
   if(src?.kind==='hero'&&kind==='skill'&&!isStruct(t))onSkillHit(src,t);
   if(kind==='auto'&&has(t,'thorns')&&src&&!src.dead){dealDamage(t,src,10+.15*t.armor,'item','magic');wound(src)}
   if(t.kind==='tower')towerPlates(t);
@@ -246,11 +251,12 @@ function autoHit(u,t){
     if(u.flags.spirit&&!isStruct(t))dmg+=Math.min(t.kind==='hero'?9999:220,t.maxHp*.04);
     if(u.strike>S.gameT){dmg+=AD(u);u.strike=0}
     if(u.flags.thunder&&++u.autoCount%4===0){
-      const ts=S.units.filter(e=>(e.kind==='hero'||e.kind==='minion')&&!e.dead&&e.team!==u.team&&dist(e,t)<450).sort((a,b)=>dist(a,t)-dist(b,t)).slice(0,3);
-      let px=u.x,py=u.y;for(const e of ts){S.parts.push({bolt:1,x:px,y:py,x2:e.x,y2:e.y,life:.25,max:.25,color:'#9fd8ff'});px=e.x;py=e.y;dealDamage(u,e,50+.4*AD(u)+.3*AP(u),'skill','magic')}
+      const ts=S.units.filter(e=>(e.kind==='hero'||e.kind==='minion')&&!e.dead&&e.team!==u.team&&dist(e,t)<450).sort((a,b)=>dist(a,t)-dist(b,t)).slice(0,u.flags.thunder2?5:3);
+      let px=u.x,py=u.y;for(const e of ts){S.parts.push({bolt:1,x:px,y:py,x2:e.x,y2:e.y,life:.25,max:.25,color:'#9fd8ff'});px=e.x;py=e.y;dealDamage(u,e,(50+.4*AD(u)+.3*AP(u))*(u.flags.thunder2?2:1),'skill','magic')}
     }
   }
   dealDamage(u,t,dmg,'auto','phys',crit);
+  if(u.kind==='hero'&&u.flags.blades)later(.15,()=>{if(!u.dead&&!t.dead)dealDamage(u,t,AD(u)*.5,'auto','phys')}); // 千の刃：2回目は50%のダメージ
   if(u.kind==='hero'){
     if(u.slowShots>0){u.slowShots--;applySlow(t,.4,1)} // 雷管
     u.buffs=u.buffs.filter(b=>!b.m.nextAuto); // 次の通常攻撃だけの強化
@@ -307,8 +313,17 @@ export function castAbility(h,k,x,y){
   if(boost){scaleEffects(1.5,n0,a0,d0);h.encore=false}
   h.mp-=cost;h.hp-=hpCost;
   if(has(h,'spellblade'))h.blade=true;
+  if(h.flags.corridor)for(const o of ['Q','W','E','R'])if(o!==k)h.cds[o]=Math.max(0,h.cds[o]-1); // 無限回廊：ほかのスキルのクールダウンが1秒縮む
+  if(h.flags.shadow&&(h.augT.shadow||0)<=S.gameT){h.augT.shadow=S.gameT+10;shadowCast(h,k,x,y)}
   if(k==='Q'&&h.flags.double)later(.3,()=>{if(!h.dead)ab.cast(h,x,y)});
   h.cds[k]=cdOf(h,k)*(typeof r==='number'?r:1);return true;
+}
+// 影の分身：10秒ごとに分身が現れ、次に使ったスキルを真似して撃つ（ダメージ40%）。
+// 分身は持ち主のコピー（Object.create）で、位置だけを持つ。ダッシュなど持ち主を動かす部分は再現しない
+function shadowCast(h,k,x,y){
+  const c=Object.create(h);c.cloneOf=h;c.flags={};c.auras=[];c.dash=null;c.channelT=0;c.x=h.x+rnd(-80,80);c.y=h.y+rnd(-80,80);
+  burst(c.x,c.y,h.def.color,14);ring(c.x,c.y,h.def.color,60);
+  later(.25,()=>{if(h.dead)return;try{h.def.ab[k].cast(c,x,y)}catch(e){}});
 }
 // アンコール：いま出たスキルの弾・範囲・設置物の、ダメージ・回復・シールドを倍にする
 function scaleEffects(m,n0,a0,d0){
