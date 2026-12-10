@@ -20,8 +20,9 @@ export function minionGold(t,src){
   const [last,lo,hi]=GOLD.minion[t.type];
   const hitter=src&&src.kind==='hero'&&src.team!==t.team?src:null;
   if(hitter){
-    addGold(hitter,last);hitter.cs++;
-    if(hitter===S.player)addText(t.x,t.y-30,'+'+last,'#ffd54a',18);
+    const g=Math.round(last*(hitter.flags.lh?1.5:1)); // 小銭拾い：ラストヒットのゴールド+50%
+    addGold(hitter,g);hitter.cs++;
+    if(hitter===S.player)addText(t.x,t.y-30,'+'+g,'#ffd54a',18);
   }
   for(const h of nearby(1-t.team,t))if(h!==hitter)addGold(h,Math.round(rnd(lo-.49,hi+.49)));
 }

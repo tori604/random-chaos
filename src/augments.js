@@ -5,6 +5,8 @@ import { openAug } from './ui.js';
 
 /* ---------- オーグメント ---------- */
 const AUGS=[
+{id:'greed',tier:'silver',tags:['ゴールド'],name:'小銭拾い',desc:'ラストヒットでもらえるゴールド +50%。',apply:h=>h.flags.lh=1},
+{id:'snowcraft',tier:'silver',tags:['雪玉'],name:'雪玉職人',desc:'雪玉のクールダウン −50%、雪玉のダメージ2倍（雪玉を持っているときだけ出る）。',need:h=>h.spells.includes('snowball'),apply:h=>h.flags.snowCraft=1},
 {id:'blade',tier:'silver',tags:['攻撃力'],name:'鋭き刃',desc:'攻撃力 +18%',apply:h=>h.mods.adPct+=.18},
 {id:'font',tier:'silver',tags:['魔力'],name:'魔力の泉',desc:'魔力 +18%',need:h=>h.def.dmgType==='magic',apply:h=>h.mods.apPct+=.18},
 {id:'ward',tier:'silver',tags:['耐久'],name:'抗魔の衣',desc:'魔法防御 +30',apply:h=>h.mods.mr+=30},
@@ -18,6 +20,13 @@ const AUGS=[
 {id:'haste',tier:'silver',tags:['スキル回転'],name:'詠唱短縮',desc:'スキルヘイスト +30',apply:h=>h.mods.haste+=30},
 {id:'vamp',tier:'silver',tags:['回復'],name:'吸血の紋',desc:'ライフスティール 12%、オムニヴァンプ（すべてのダメージで回復）6%',apply:h=>{h.mods.ls+=.12;h.mods.omni+=.06}},
 {id:'iron',tier:'silver',tags:['耐久'],name:'鉄の皮膚',desc:'物理防御 +30',apply:h=>h.mods.armor+=30},
+{id:'slayer',tier:'gold',tags:['ダメージ'],name:'巨人殺し',desc:'自分より最大体力が多い敵へのダメージが、差に応じて最大 +20%。',apply:h=>h.flags.slayer=1},
+{id:'shock',tier:'gold',tags:['行動妨害'],name:'衝撃波',desc:'スキルが当たった敵を少し押し返す（同じ敵には4秒に1回）。',apply:h=>h.flags.shock=1},
+{id:'wildfire',tier:'gold',tags:['継続ダメージ'],name:'燃え広がる炎',desc:'スキルが当たった敵を3秒間燃やす（毎秒、最大体力の0.8%）。',apply:h=>h.flags.burnaug=1},
+{id:'gale',tier:'gold',tags:['機動'],name:'疾風突き',desc:'ダッシュか瞬歩の後、次の通常攻撃に攻撃力100%の追加ダメージ。2秒間、移動速度 +20%。',apply:h=>h.flags.dashStrike=1},
+{id:'hunter',tier:'gold',tags:['ゴールド'],name:'賞金稼ぎ',desc:'キルかアシストのたびに、追加で150ゴールド。',apply:h=>h.flags.bounty=1},
+{id:'centurion',tier:'gold',tags:['クエスト'],name:'百人斬り',desc:'ミニオンを100体倒すと、攻撃力 +40 と魔力 +60 を得る（進み具合はHUDに出る）。',apply:h=>{h.flags.quest=1;h.augT.questBase=h.cs;h.augT.questDone=0}},
+{id:'convert',tier:'gold',tags:['変換'],name:'鋼の変換',desc:'物理防御と魔法防御の合計の25%を、攻撃力と魔力の両方に足す。',apply:h=>h.flags.convert=1},
 {id:'double',tier:'gold',tags:['スキル'],name:'二重詠唱',desc:'Qを使うと0.3秒後に、もう一度同じ場所へ自動で発動。',apply:h=>h.flags.double=1},
 {id:'exec',tier:'gold',tags:['ダメージ'],name:'処刑人',desc:'体力30%未満の敵へのダメージ +25%。',apply:h=>h.flags.exec=1},
 {id:'frost',tier:'gold',tags:['行動妨害'],name:'凍てつく術',desc:'スキルが命中した敵を1.5秒間30%スロウ。',apply:h=>h.flags.frost=1},

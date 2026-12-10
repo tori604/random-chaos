@@ -2,7 +2,7 @@
 import { dist, S } from './state.js';
 import { AD, isStruct } from './util.js';
 import { ITEMS, ACTIVE } from './items.js';
-import { dealDamage, shieldU, buffU, computeStats, burst, ring } from './combat.js';
+import { dealDamage, shieldU, buffU, computeStats, burst, ring, pushAway } from './combat.js';
 
 export const has=(u,p)=>!!u?.passives?.has(p);
 
@@ -31,6 +31,8 @@ export function onAllyAid(src,u){
 export function onSkillHit(src,t){
   if(has(src,'woundSkill'))wound(t);
   if(has(src,'burnbook'))t.dot={src,t:3,tick:.5};
+  else if(src.flags.burnaug&&(!t.dot||t.dot.src!==src))t.dot={src,t:3,tick:.5,pct:.004}; // 燃え広がる炎：3秒間、毎秒 最大体力の0.8%
+  if(src.flags.shock&&!(t.shockT>S.gameT)){t.shockT=S.gameT+4;pushAway(t,src,110)} // 衝撃波：少し押し返す（同じ敵には4秒に1回）
   if(has(src,'tear')&&src.tearMana<360&&S.gameT>=src.tearNext){src.tearNext=S.gameT+1;src.tearMana+=6;computeStats(src)}
 }
 

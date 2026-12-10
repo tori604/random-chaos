@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vite build && node scripts/botmatch.js",
     "test:skills": "vite build && node scripts/skills.js",
-    "test:tooltips": "vite build && node scripts/tooltips.js"
+    "test:tooltips": "vite build && node scripts/tooltips.js",
+    "test:augments": "vite build && node scripts/augments.js"
   },
   "dependencies": {
     "three": "^0.187.0"

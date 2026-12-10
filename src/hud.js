@@ -68,6 +68,10 @@ export function drawHUD(){
       S.hudSlots.push({k:'item',i,x:cx,y:cy,w:cell,h:cell});
     }
   }
+  if(h.flags.quest){ // 百人斬りの進み具合
+    ctx.textAlign='left';ctx.font='700 12px sans-serif';ctx.fillStyle=h.augT.questDone?'#7dffb0':'#e2b8ff';
+    ctx.fillText(h.augT.questDone?'百人斬り 達成！ 攻撃力+40・魔力+60':`百人斬り ${Math.min(100,h.cs-h.augT.questBase)} / 100`,px+8,py-8);
+  }
   ctx.textAlign='center';ctx.fillStyle='#ffd54a';ctx.font='800 15px sans-serif';ctx.fillText(`${Math.floor(h.gold)} G`,ix+iw/2,py+ph-36);
   ctx.font='700 10px sans-serif';ctx.fillStyle=canShop(h)?'#7dffb0':'#6b789c';ctx.fillText(canShop(h)?'Pでショップ（購入可）':'Pでショップ',ix+iw/2,py+ph-17);
   const bx=ax,bw=pw-(ax-px)-14,by=py+s+20;
