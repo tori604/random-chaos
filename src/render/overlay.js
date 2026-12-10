@@ -1,6 +1,6 @@
 // 3Dの上に重ねる2D表示：体力バー、名前、ダメージ数字、降る雪
 import { TCOL, S, cam, flakes, TUNE } from '../state.js';
-import { isStruct, isProtected, towerCovered } from '../util.js';
+import { guardRate, isStruct, isProtected, towerCovered } from '../util.js';
 import { ctx, CW, CH } from './canvas.js';
 import { project, unitHeight } from './scene.js';
 
@@ -19,7 +19,7 @@ function guardIcon(x,y){
   ctx.fillStyle='#cfe0ff';ctx.fill();ctx.strokeStyle='#33457a';ctx.lineWidth=2;ctx.stroke();
   ctx.fillStyle='#33457a';ctx.fillRect(-1.5,-6,3,12);ctx.fillRect(-5,-2.5,10,3);
   ctx.textAlign='left';ctx.font='800 12px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';
-  const t=`−${Math.round(TUNE.towerGuard*100)}%`;ctx.strokeText(t,14,1);ctx.fillStyle='#cfe0ff';ctx.fillText(t,14,1);
+  const t=`−${Math.round(guardRate()*100)}%`;ctx.strokeText(t,14,1);ctx.fillStyle='#cfe0ff';ctx.fillText(t,14,1);
   ctx.restore();
 }
 

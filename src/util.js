@@ -1,6 +1,8 @@
 import { W, dist, S, DIFF, TUNE } from './state.js';
 
 /* ---------- ユーティリティ ---------- */
+// いまの塔の軽減率（攻める側のミニオンがいないとき）。20分以降は弱まる
+export const guardRate=()=>S.gameT>=TUNE.lateMin*60?TUNE.towerGuardLate:TUNE.towerGuard;
 export const rad=u=>u.r*(1+bsum(u,'size'));
 export function bsum(u,k){let s=0;for(const b of u.buffs)if(b.m[k])s+=b.m[k];return s}
 const botMul=h=>h.isPlayer?1:DIFF[S.diff].dmg;
