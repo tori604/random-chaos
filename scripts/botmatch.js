@@ -30,9 +30,10 @@ async function worker() {
       g.S.casts = []; // スキルの使用回数と命中の記録を取る
       const ready = {}; // 使える状態（クールダウンが終わり、マナ・体力が足りる）だった時間（秒）
       const frame = () => new Promise(done => requestAnimationFrame(() => done()));
-      let n = 0;
+      let n = 0; const hist = []; // 1秒ごとのキル数（未決着のときに、直近5分のキル数を出す）
       while (!g.state.over && g.state.gameT < limit * 60) {
         g.update(1 / 60);
+        if (n % 60 === 0) hist.push(g.state.score[0] + g.state.score[1]);
         if (n % 30 === 0) for (const h of g.HER) if (!h.dead) { // 0.5秒ごとに、各スキルが使える状態か見る
           const id = h.def.id; ready[id + ':alive'] = (ready[id + ':alive'] || 0) + .5;
           if (h.stunT > 0 || h.fearT > 0 || h.charmT > 0) continue;
@@ -47,8 +48,16 @@ async function worker() {
       const avg = f => Math.round(g.HER.reduce((s, h) => s + f(h), 0) / g.HER.length);
       const skills = {};
       for (const c of g.S.casts) { const a = skills[c.id + ':' + c.k] || (skills[c.id + ':' + c.k] = [0, 0, 0, 0]); a[0]++; a[1] += c.hero; a[2] += c.any; a[3] += c.ally; }
+      // 未決着：打ち切った時点の状態（原因を調べるため）
+      let stall = null;
+      if (!core) {
+        const st = u => ({ k: u.kind, hp: Math.round(u.hp), max: u.maxHp, dead: !!u.dead });
+        const side = t => ({ structs: g.units.filter(u => (u.kind === 'tower' || u.kind === 'core') && u.team === t).map(st), minions: g.units.filter(u => u.kind === 'minion' && !u.dead && u.team === t).length });
+        stall = { teams: [side(0), side(1)], kills5: hist.length > 300 ? hist.at(-1) - hist.at(-301) : null,
+          heroes: g.HER.map(h => ({ id: h.def.id, team: h.team, lv: h.level, dead: h.dead, hp: Math.round(h.hp), augs: h.augs.map(a => a.id), items: h.items.map(i => i.id || i), gold: Math.round(h.gold), cs: h.cs })) };
+      }
       return {
-        skills, ready,
+        skills, ready, stall,
         cs: avg(h => h.cs), gold: avg(h => h.earned), min: +(g.state.gameT / 60).toFixed(1),
         winner: core ? (core.team ? '青' : '赤') : '未決着', score: g.state.score.join('-'),
         heroes: g.HER.map(h => ({ id: h.def.id, name: h.def.name, ab: ['Q', 'W', 'E', 'R'].map(k => h.def.ab[k].name), role: h.def.role, ranged: h.def.range >= 200, win: core ? h.team !== core.team : null })),
@@ -64,8 +73,9 @@ await browser.close();
 
 const out = opt('out') || process.env.BOT_OUT;
 if (out) (await import('fs')).writeFileSync(out, JSON.stringify(results));
-const { summarize, skillReport } = await import('./botstats.js');
+const { summarize, skillReport, stallReport } = await import('./botstats.js');
 console.log('\n' + summarize(results, errors));
+const sr = stallReport(results); if (sr) console.log('\n' + sr);
 const sk = args.find(a => a === '--skills' || a.startsWith('--skills='));
 if (sk) console.log('\n' + skillReport(results, sk.includes('=') ? sk.split('=')[1].split(',') : null));
 for (const e of errors.slice(0, 5)) console.log(e);

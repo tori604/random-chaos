@@ -63,3 +63,22 @@ export function skillReport(results, ids) {
   }
   return lines.join('\n');
 }
+
+// 未決着（40分で打ち切り）の試合の状態をまとめる
+export function stallReport(results) {
+  const st = results.filter(r => r.stall);
+  if (!st.length) return '';
+  const L = [`未決着 ${st.length} 試合の状態`];
+  const cnt = (arr, f) => { const m = {}; for (const x of arr) { const k = f(x); m[k] = (m[k] || 0) + 1 } return Object.entries(m).sort((a, b) => b[1] - a[1]) };
+  st.forEach((r, i) => {
+    const s = r.stall, side = t => { const x = s.teams[t]; const alive = x.structs.filter(u => !u.dead); return `生存 ${alive.map(u => u.k[0] === 'c' ? `コア${u.hp}` : `塔${u.hp}`).join('/') || 'なし'} ミニオン${x.minions}` };
+    const lv = t => (s.heroes.filter(h => h.team === t).reduce((a, h) => a + h.lv, 0) / 5).toFixed(1);
+    L.push(`#${i + 1} ${r.min}分 スコア${r.score} 直近5分キル ${s.kills5}  赤[${side(0)} 平均Lv${lv(0)}] 青[${side(1)} 平均Lv${lv(1)}]`);
+  });
+  const all = st.flatMap(r => r.stall.heroes);
+  L.push('英雄の出現（未決着の試合）: ' + cnt(all, h => h.id).slice(0, 12).map(([k, v]) => `${k}${v}`).join(' '));
+  L.push('オーグメント: ' + cnt(all.flatMap(h => h.augs), x => x).slice(0, 14).map(([k, v]) => `${k}${v}`).join(' '));
+  L.push('アイテム: ' + cnt(all.flatMap(h => h.items), x => x).slice(0, 14).map(([k, v]) => `${k}${v}`).join(' '));
+  L.push(`平均の所持ゴールド ${Math.round(all.reduce((a, h) => a + h.gold, 0) / all.length)}、死亡中 ${all.filter(h => h.dead).length}/${all.length}`);
+  return L.join('\n');
+}
