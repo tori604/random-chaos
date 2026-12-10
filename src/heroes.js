@@ -40,7 +40,7 @@ const BASE=[
 {id:'mikoto',name:'ミコト',title:'癒しの巫女',role:'サポート',glyph:'巫',color:'#ff9ec7',dmgType:'magic',ap:50,apg:10,
  hp:499,hpg:86,mp:420,mpg:30,ad:52,adg:3,as:0.63,asg:0.02,armor:22,armorg:4.5,mr:30,mrg:1.3,ms:332,range:323,hpr:1.1,mpr:2,r:21,proj:'#ffd1e6',ab:{
  Q:{name:'縛鎖符',cd:10,cost:60,desc:'御札を放ち、最初の敵に 44+52%魔力と1.4秒拘束。',ai:{type:'shot',range:880,speed:1150},cast(h,x,y){shot(h,x,y,{speed:1150,dist:900,w:34,dmg:44+.52*SP(h),root:1.4,color:'#ffd1e6'})}},
- W:{name:'癒しの泉',cd:10,cost:80,desc:'周囲の味方英雄と自分を 50+60%魔力回復。',ai:{type:'heal',range:380},cast(h){aoe(h,h.x,h.y,{r:380,delay:0,allyHeal:50+.6*SP(h),color:'#9effc4'})}},
+ W:{name:'癒しの泉',cd:10,cost:80,desc:'周囲の味方英雄と自分を 45+55%魔力回復。',ai:{type:'heal',range:380},cast(h){aoe(h,h.x,h.y,{r:380,delay:0,allyHeal:45+.55*SP(h),color:'#9effc4'})}},
  E:{name:'追い風',cd:14,cost:60,desc:'周囲の味方英雄の移動速度+30%（2.5秒）。',ai:{type:'allyBuff'},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<420)buffU(u,{ms:.3},2.5);ring(h.x,h.y,'#bff7ff',420)}},
  R:{name:'神楽',cd:75,cost:100,desc:'近くの味方英雄全員を 140+100%魔力回復し、100+80%魔力のシールド。',ai:{type:'heal',range:1000,ult:1},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<1000){heal(u,140+SP(h),h);shieldU(u,100+.8*SP(h),3,h);burst(u.x,u.y,'#ffe6f2',16)}ring(h.x,h.y,'#ffc4de',1000)}}}},
 {id:'borg',name:'ボルグ',title:'雪原の狂戦士',role:'ファイター',glyph:'斧',color:'#e07a5f',dmgType:'phys',curve:[60,10],
@@ -50,11 +50,11 @@ const BASE=[
  E:{name:'猛進',cd:9,cost:0,desc:'突進し、最初の敵に 40+60%攻撃力と50%スロウ。',ai:{type:'dash',range:420},cast(h,x,y){dash(h,x,y,{dist:420,speed:1500,w:20,stopOnHit:1,dmg:40+.6*SP(h),slow:[.5,1.5]})}},
  R:{name:'狂戦士化',cd:70,cost:0,desc:'8秒間巨大化し、攻撃力+30%・攻撃速度+40%。体力15%回復。',ai:{type:'buff',range:500},cast(h){buffU(h,{size:.3,ad:.3,as:.4},8);heal(h,h.maxHp*.15);ring(h.x,h.y,'#ff7043',120)}}}},
 {id:'veno',name:'ベノ',title:'毒霧の錬金術師',role:'メイジ',glyph:'毒',color:'#b5e36b',dmgType:'magic',ap:54,apg:12,
- hp:493,hpg:85,mp:430,mpg:28,ad:52,adg:3,as:0.64,asg:0.02,armor:20,armorg:4.7,mr:30,mrg:1.3,ms:330,range:329,hpr:1.1,mpr:1.9,r:21,proj:'#d9ff9a',ab:{
+ hp:480,hpg:83,mp:430,mpg:28,ad:52,adg:3,as:0.64,asg:0.02,armor:20,armorg:4.7,mr:30,mrg:1.3,ms:330,range:329,hpr:1.1,mpr:1.9,r:21,proj:'#d9ff9a',ab:{
  Q:{name:'毒瓶',cd:5,cost:50,desc:'毒の瓶を投げ、2秒かけて計 56+80%魔力。',ai:{type:'aoe',range:740},cast(h,x,y){const p=clampRange(h,x,y,750);aoe(h,p.x,p.y,{r:150,delay:.45,ticks:4,interval:.5,dmg:14+.2*SP(h),color:'#a6e05a'})}},
  W:{name:'酸の霧',cd:11,cost:70,desc:'足元に3秒間霧を張り、毎秒 16+24%魔力とスロウ。',ai:{type:'self',range:250},cast(h){aoe(h,h.x,h.y,{r:210,delay:0,ticks:6,interval:.5,dmg:8+.12*SP(h),slow:[.35,.6],color:'#7fd36b'})}},
  E:{name:'跳び退き',cd:10,cost:50,desc:'マウス方向へ跳ぶ。',ai:{type:'escape'},cast(h,x,y){dash(h,x,y,{dist:320,speed:1300})}},
- R:{name:'大爆薬',cd:65,cost:100,desc:'1.1秒後に大爆発。130+100%魔力。',ai:{type:'aoe',range:800},cast(h,x,y){const p=clampRange(h,x,y,800);aoe(h,p.x,p.y,{r:300,delay:1.1,dmg:130+1.0*SP(h),color:'#d4ff5a'})}}}},
+ R:{name:'大爆薬',cd:65,cost:100,desc:'1.1秒後に大爆発。120+92%魔力。',ai:{type:'aoe',range:800},cast(h,x,y){const p=clampRange(h,x,y,800);aoe(h,p.x,p.y,{r:300,delay:1.1,dmg:120+.92*SP(h),color:'#d4ff5a'})}}}},
 {id:'elvira',name:'エルヴィーラ',title:'聖槍の姫騎士',role:'ファイター',glyph:'槍',color:'#f3d27e',dmgType:'phys',curve:[60,11],
  hp:620,hpg:99,mp:300,mpg:30,ad:64,adg:3.5,as:0.66,asg:0.03,armor:34,armorg:4.8,mr:32,mrg:2,ms:340,range:170,hpr:1.7,mpr:1.6,r:23,ab:{
  Q:{name:'刺突',cd:5,cost:45,desc:'槍で前方を貫き、62+89%攻撃力。',ai:{type:'shot',range:400,speed:2400},cast(h,x,y){shot(h,x,y,{speed:2400,dist:420,w:44,pierce:1,dmg:62+.89*SP(h),color:'#fff1c2'})}},
