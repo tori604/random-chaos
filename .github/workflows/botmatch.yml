@@ -12,6 +12,9 @@ on:
       shards:
         description: 分けるジョブの数
         default: '6'
+      skills:
+        description: スキルごとの使用回数と命中率を出す英雄のid（カンマ区切り。all で全員。空なら出さない）
+        default: ''
 
 permissions:
   contents: read
@@ -69,6 +72,10 @@ jobs:
           merge-multiple: true
           path: results
       - name: 結果をまとめる
+        env:
+          SKILLS: ${{ inputs.skills }}
         run: |
-          node scripts/botsummary.js results/*.json | tee summary.txt
+          opt=''
+          if [ "$SKILLS" = all ]; then opt='--skills'; elif [ -n "$SKILLS" ]; then opt="--skills=$SKILLS"; fi
+          node scripts/botsummary.js results/*.json $opt | tee summary.txt
           { echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

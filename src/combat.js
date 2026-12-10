@@ -90,18 +90,24 @@ function involuntary(u,dt){
   return false;
 }
 export function applySlow(u,a,d){d=ccTime(u,d);if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
-export function shieldU(u,a,d,src){u.shield+=a*(1+(u.s?.healPower||0));u.shieldT=Math.max(u.shieldT,d);if(src)onAllyAid(src,u)}
+export function shieldU(u,a,d,src){u.shield+=a*(1+(u.s?.healPower||0));u.shieldT=Math.max(u.shieldT,d);if(src){onAllyAid(src,u);if(S.cur)recHit(src,u)}}
 // key を付けると、同じ種類の強化は重ならず、時間だけ更新される
 export function buffU(u,m,t,key){
   const old=key&&u.buffs.find(b=>b.key===key);
   if(old){old.m=m;old.t=t}else u.buffs.push({m,t,key});
 }
 // 回復はすべてここを通す（焼印の回復阻害をまとめてかけるため）
-export function heal(u,a,src){if(u.dead)return;if(src)onAllyAid(src,u);a*=1+(u.s?.healPower||0);if(u.burn||u.woundT>0)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
+export function heal(u,a,src){if(u.dead)return;if(src){onAllyAid(src,u);if(S.cur)recHit(src,u)}a*=1+(u.s?.healPower||0);if(u.burn||u.woundT>0)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
 export function addText(x,y,txt,color,size){S.texts.push({x,y,txt:String(txt),color,life:1,size:size||15})}
 export function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=rnd(60,260);S.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.3,.7),max:.7,color,size:rnd(2,5)})}}
 export function ring(x,y,color,r){S.parts.push({ring:1,x,y,r0:10,r1:r,life:.45,max:.45,color})}
+// 使用回数・命中率の記録：いま処理しているスキルの発動（S.cur）に、命中を書き込む（S.casts があるときだけ記録する）
+function recHit(src,t){
+  const c=S.cur;if(!c||!src||c.h!==(src.owner||src)||isStruct(t))return;
+  if(t.team!==src.team){c.any=1;if(t.kind==='hero')c.hero=1}else if(t!==c.h&&t.kind==='hero')c.ally=1;
+}
 export function skillHit(src,t,o){
+  if(S.cur)recHit(src,t);
   if(o.slow)applySlow(t,o.slow[0],o.slow[1]);
   if(o.stun)applyStun(t,o.stun);
   if(o.root)applyRoot(t,o.root);
@@ -114,12 +120,12 @@ export function skillHit(src,t,o){
   if(o.mark)addMark(t,src,o.mark.key,o.mark.t);
   if(src.flags&&src.flags.frost)applySlow(t,.3,1.5);
 }
-export function shot(h,x,y,o){const a=Math.atan2(y-h.y,x-h.x)||0;const p={kind:'shot',src:h,team:h.team,x:h.x+Math.cos(a)*rad(h)*.6,y:h.y+Math.sin(a)*rad(h)*.6,vx:Math.cos(a)*o.speed,vy:Math.sin(a)*o.speed,left:o.dist,o,hit:new Set()};S.projs.push(p);h.face=a;return p}
-export function homing(src,tgt,speed,onHit,color,size){const p={kind:'home',src,team:src.team,x:src.x,y:src.y,tgt,speed,onHit,color,size:size||5,h0:isStruct(src)?140:30,d0:dist(src,tgt)};S.projs.push(p);return p}
-export function aoe(src,x,y,o){S.aoes.push({src,team:src.team,x,y,o,t:o.delay||0,delay:o.delay||0,ticks:o.ticks||1,fired:false})}
+export function shot(h,x,y,o){const a=Math.atan2(y-h.y,x-h.x)||0;const p={kind:'shot',src:h,team:h.team,x:h.x+Math.cos(a)*rad(h)*.6,y:h.y+Math.sin(a)*rad(h)*.6,vx:Math.cos(a)*o.speed,vy:Math.sin(a)*o.speed,left:o.dist,o,hit:new Set(),cast:S.cur};S.projs.push(p);h.face=a;return p}
+export function homing(src,tgt,speed,onHit,color,size){const p={kind:'home',src,team:src.team,x:src.x,y:src.y,tgt,speed,onHit,color,size:size||5,h0:isStruct(src)?140:30,d0:dist(src,tgt),cast:S.cur};S.projs.push(p);return p}
+export function aoe(src,x,y,o){S.aoes.push({src,team:src.team,x,y,o,t:o.delay||0,delay:o.delay||0,ticks:o.ticks||1,fired:false,cast:S.cur})}
 export function dash(h,x,y,o){
   const a=Math.atan2(y-h.y,x-h.x)||0,d=Math.min(o.dist||9999,Math.hypot(x-h.x,y-h.y)||o.dist);
-  h.dash={tx:h.x+Math.cos(a)*d,ty:h.y+Math.sin(a)*d,speed:o.speed,o,hit:new Set(),follow:o.follow||null};h.face=a;h.target=null;h.moveTo=null;
+  h.dash={tx:h.x+Math.cos(a)*d,ty:h.y+Math.sin(a)*d,speed:o.speed,o,hit:new Set(),follow:o.follow||null,cast:S.cur};h.face=a;h.target=null;h.moveTo=null;
 }
 function trigAoe(a){
   const o=a.o;
@@ -139,6 +145,7 @@ function trigAoe(a){
 export function dealDamage(src,t,amt,kind,dtype,crit){
   if(!t||t.dead||t.stasisT>0)return 0;
   if(isStruct(t)&&isProtected(t))return 0;
+  if(S.cur&&kind==='skill')recHit(src,t);
   dtype??=kind==='skill'?src?.def?.dmgType||'phys':'phys';
   if(src&&src.kind==='hero'&&src.flags.exec&&t.hp<t.maxHp*.3)amt*=1.25;
   if(kind==='auto'){
@@ -286,8 +293,10 @@ export function castAbility(h,k,x,y){
   if(h.mp<cost){if(h===S.player)addText(h.x,h.y-60,'マナが足りません','#7fb2ff',14);return false}
   if(hpCost&&h.hp<=hpCost){if(h===S.player)addText(h.x,h.y-60,'体力が足りません','#ff9d9d',14);return false}
   const boost=h.encore&&(k==='Q'||k==='W'),n0=S.projs.length,a0=S.aoes.length,d0=S.deploys.length;
-  const r=ab.cast(h,x,y);
+  const rec=S.casts&&h.kind==='hero'?{h,id:h.def.id,k,hero:0,any:0,ally:0}:null;
+  S.cur=rec;const r=ab.cast(h,x,y);S.cur=null;
   if(r===false)return false; // 対象がいないなど。マナもクールダウンも使わない
+  if(rec)S.casts.push(rec);
   if(boost){scaleEffects(1.5,n0,a0,d0);h.encore=false}
   h.mp-=cost;h.hp-=hpCost;
   if(has(h,'spellblade'))h.blade=true;
@@ -334,7 +343,7 @@ function updHero(h,dt){
   if(h.stasisT>0)return;
   if(h.channelT>0){h.channelT-=dt;return}
   if(involuntary(h,dt))return;
-  if(h.dash){doDash(h,dt);return}
+  if(h.dash){S.cur=h.dash.cast||null;doDash(h,dt);S.cur=null;return}
   if(h.stunT>0)return;
   h.atkCd-=dt;
   if(h.isPlayer)playerCtl(h,dt);else botCtl(h,dt);
@@ -395,7 +404,7 @@ function separate(){
 export function update(dt){
   S.gameT+=dt;
   for(const u of S.units){u.px=u.x;u.py=u.y}
-  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
+  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);S.cur=t.cast||null;t.fn();S.cur=null}}
   if(S.gameT>=S.nextWave){
     S.nextWave+=25;S.wave++;
     // 3ウェーブに1回、大砲ミニオンが加わる
@@ -415,7 +424,7 @@ export function update(dt){
     for(let i=u.buffs.length-1;i>=0;i--){u.buffs[i].t-=dt;if(u.buffs[i].t<=0)u.buffs.splice(i,1)}
   }
   for(const u of S.units.slice()){if(u.dead&&u.kind!=='hero')continue;if(u.kind==='hero')updHero(u,dt);else if(u.kind==='minion')updMinion(u,dt);else if(u.kind==='tower')updTower(u,dt);else if(u.kind==='turret')updTurret(u,dt)}
-  for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];
+  for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];S.cur=p.cast||null;
     if(p.kind==='home'){const t=p.tgt;if(t.dead){S.projs.splice(i,1);continue}const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),s=p.speed*dt;if(d<=s+rad(t)*.5){S.projs.splice(i,1);p.onHit();continue}p.x+=dx/d*s;p.y+=dy/d*s;continue}
     const s=Math.hypot(p.vx,p.vy)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.left-=s;let done=false;
     if(p.left<=0){if(p.o.boomerang&&!p.back){p.back=true;p.hit.clear();p.left=1e9}else done=true}
@@ -429,7 +438,9 @@ export function update(dt){
       if(Math.hypot(u.x-p.x,u.y-p.y)<rad(u)+p.o.w/2){p.hit.add(u);dealDamage(p.src,u,p.o.dmg,'skill',p.o.dtype);skillHit(p.src,u,p.o);if(p.o.onHit)p.o.onHit(u);burst(p.x,p.y,p.o.color,8);if(!p.o.pierce)done=true}}
     if(done)S.projs.splice(i,1);
   }
-  for(let i=S.aoes.length-1;i>=0;i--){const a=S.aoes[i];a.t-=dt;if(a.t<=0){trigAoe(a);a.ticks--;if(a.ticks>0)a.t=a.o.interval;else S.aoes.splice(i,1)}}
+  S.cur=null;
+  for(let i=S.aoes.length-1;i>=0;i--){const a=S.aoes[i];S.cur=a.cast||null;a.t-=dt;if(a.t<=0){trigAoe(a);a.ticks--;if(a.ticks>0)a.t=a.o.interval;else S.aoes.splice(i,1)}}
+  S.cur=null;
   updateMech(dt);
   separate();
   for(const u of S.units){u.vx=(u.x-u.px)/dt;u.vy=(u.y-u.py)/dt}

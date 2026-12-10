@@ -69,6 +69,7 @@ export function dispel(u){const had=u.buffs.some(b=>positive(b.m));u.buffs=u.buf
 export function makeCage(a,b,r,t){
   const c={x:(a.x+b.x)/2,y:(a.y+b.y)/2,r:Math.max(r,dist(a,b)/2+rad(a)+40),t,ids:[a,b]};
   S.cages.push(c);a.cage=c;b.cage=c;ring(c.x,c.y,'#e0b0ff',c.r);
+  if(S.cur&&b.team!==a.team){S.cur.any=1;if(b.kind==='hero')S.cur.hero=1} // 使用回数・命中率の記録
   return c;
 }
 function updateCages(dt){
@@ -80,15 +81,16 @@ function updateCages(dt){
 
 /* ---------- 継続効果と詠唱 ---------- */
 // every 秒ごとに fn(h) を、t 秒の間くり返す（1回目は every 秒後。すぐ効かせたいときは呼び出し側で1回呼ぶ）
-export function addAura(h,o){h.auras.push({t:o.t,every:o.every,tick:o.every,fn:o.fn,channel:!!o.channel})}
+export function addAura(h,o){h.auras.push({cast:S.cur,t:o.t,every:o.every,tick:o.every,fn:o.fn,channel:!!o.channel})}
 // 詠唱：その場から動けず、スタンなどで中断される
 export function startChannel(h,t,every,fn){h.channelT=t;h.dash=null;h.target=null;h.moveTo=null;addAura(h,{t,every,fn,channel:true})}
 export function updateAuras(h,dt){
   for(let i=h.auras.length-1;i>=0;i--){
-    const a=h.auras[i];a.tick-=dt;a.t-=dt;
+    const a=h.auras[i];S.cur=a.cast||null;a.tick-=dt;a.t-=dt;
     if(a.tick<=0){a.tick+=a.every;a.fn(h)}
     if(a.t<=0)h.auras.splice(i,1);
   }
+  S.cur=null;
 }
 
 /* ---------- 設置物 ---------- */
@@ -100,16 +102,17 @@ export function placeTurret(owner,x,y,o){
   ring(x,y,o.color,60);
   return mkTurret(owner,x,y,o);
 }
-export function deploy(d){d.id=++S.uid;S.deploys.push(d);return d}
+export function deploy(d){d.id=++S.uid;d.cast=S.cur;S.deploys.push(d);return d}
 const nearestFoe=(d,r)=>{let b=null,bd=r;for(const u of S.units){if(!isMob(u)||u.dead||u.team===d.team)continue;const k=dist(d,u)-rad(u);if(k<bd){bd=k;b=u}}return b};
 
 export function updateDeploys(dt){
   for(let i=S.deploys.length-1;i>=0;i--){
-    const d=S.deploys[i];d.t-=dt;
+    const d=S.deploys[i];S.cur=d.cast||null;d.t-=dt;
     let end=d.t<=0||(d.owner&&d.owner.dead&&!KEEP.has(d.type));
     if(!end)end=UPDATE[d.type](d,dt);
     if(end)S.deploys.splice(i,1);
   }
+  S.cur=null;
 }
 const KEEP=new Set(['tea','cake']); // 持ち主が倒れても残る
 const UPDATE={

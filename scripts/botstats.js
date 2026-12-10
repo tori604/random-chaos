@@ -31,3 +31,35 @@ export function summarize(results, errors = []) {
   lines.push(`エラー ${errors.length} 件`);
   return lines.join('\n');
 }
+
+// スキルごとの使用回数と命中率（ids：英雄のid。省略すると全員）
+// 命中＝そのスキルの効果が、敵（英雄／ミニオン）に当たった、または味方英雄を回復・シールドした
+// 使える状態＝クールダウンが終わり、マナ（体力）が足りて、行動できる状態。生きている時間のうち何%がそうだったか
+export function skillReport(results, ids) {
+  const heroes = new Map(); // id → { name, ab, n, alive, skills: {k: {uses, hero, any, ally, ready}} }
+  for (const r of results) {
+    for (const h of r.heroes) {
+      const e = heroes.get(h.id) || { name: h.name, ab: h.ab || [], role: h.role, n: 0, alive: 0, skills: {} };
+      e.n++; e.alive += r.ready?.[h.id + ':alive'] || 0;
+      for (const k of ['Q', 'W', 'E', 'R']) {
+        const s = e.skills[k] || (e.skills[k] = { uses: 0, hero: 0, any: 0, ally: 0, ready: 0 });
+        const c = r.skills?.[h.id + ':' + k];
+        if (c) { s.uses += c[0]; s.hero += c[1]; s.any += c[2]; s.ally += c[3]; }
+        s.ready += r.ready?.[h.id + ':' + k] || 0;
+      }
+      heroes.set(h.id, e);
+    }
+  }
+  const pct = (a, b) => (b ? Math.round(a / b * 100) + '%' : '-');
+  const lines = ['スキルごとの使用回数と命中率（使用＝1試合あたりの回数。命中は使った回数のうちの割合。使える状態＝生きている時間のうち、使える状態だった割合）'];
+  for (const [id, e] of heroes) {
+    if (ids && !ids.includes(id)) continue;
+    lines.push(`■ ${e.name}（${e.role}）出場 ${e.n} 試合、1試合あたり生存 ${(e.alive / e.n / 60).toFixed(1)} 分`);
+    ['Q', 'W', 'E', 'R'].forEach((k, i) => {
+      const s = e.skills[k], hit = s.hero + s.any + s.ally;
+      const hits = hit ? `敵英雄 ${pct(s.hero, s.uses)} ・敵（ミニオン含む）${pct(s.any, s.uses)}${s.ally ? ` ・味方 ${pct(s.ally, s.uses)}` : ''}` : '命中の記録なし（強化・移動など）';
+      lines.push(`  ${k} ${(e.ab[i] || '').padEnd(8, '　')} 使用 ${(s.uses / e.n).toFixed(1)}回  ${hits}  使える状態 ${pct(s.ready, e.alive)}`);
+    });
+  }
+  return lines.join('\n');
+}

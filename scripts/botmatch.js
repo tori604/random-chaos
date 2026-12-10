@@ -1,4 +1,5 @@
 // ボット同士の自動対戦。`npm test`（10試合）、`npm test -- 20` で試合数、`npm test -- 20 --jobs=4` で並列数（初期値2）を指定
+// --skills（全英雄）か --skills=claus,vincent（英雄のid）で、スキルごとの使用回数と命中率も出す
 // 結果をファイルに残すには --out=結果.json（GitHub Actions の分割実行で使う）
 // ビルド済みの dist/index.html を、PCに入っている Chrome か Edge で開いて早回しする
 import { chromium } from 'playwright-core';
@@ -26,18 +27,31 @@ async function worker() {
     const r = await page.evaluate(async limit => {
       const g = window.__game;
       g.randomizePick(); g.startGame(); g.chooseAug(0); g.player.isPlayer = false;
+      g.S.casts = []; // スキルの使用回数と命中の記録を取る
+      const ready = {}; // 使える状態（クールダウンが終わり、マナ・体力が足りる）だった時間（秒）
       const frame = () => new Promise(done => requestAnimationFrame(() => done()));
       let n = 0;
       while (!g.state.over && g.state.gameT < limit * 60) {
         g.update(1 / 60);
+        if (n % 30 === 0) for (const h of g.HER) if (!h.dead) { // 0.5秒ごとに、各スキルが使える状態か見る
+          const id = h.def.id; ready[id + ':alive'] = (ready[id + ':alive'] || 0) + .5;
+          if (h.stunT > 0 || h.fearT > 0 || h.charmT > 0) continue;
+          for (const k of ['Q', 'W', 'E', 'R']) {
+            const c = h.def.ab[k].cost || 0, enough = h.def.hpCost ? h.hp > c * h.maxHp : h.mp >= c;
+            if (h.cds[k] <= 0 && enough && (k !== 'R' || h.level >= 6)) ready[id + ':' + k] = (ready[id + ':' + k] || 0) + .5;
+          }
+        }
         if (++n % 3600 === 0) await frame(); // 描画も通す
       }
       const core = g.units.find(u => u.kind === 'core' && u.dead);
       const avg = f => Math.round(g.HER.reduce((s, h) => s + f(h), 0) / g.HER.length);
+      const skills = {};
+      for (const c of g.S.casts) { const a = skills[c.id + ':' + c.k] || (skills[c.id + ':' + c.k] = [0, 0, 0, 0]); a[0]++; a[1] += c.hero; a[2] += c.any; a[3] += c.ally; }
       return {
+        skills, ready,
         cs: avg(h => h.cs), gold: avg(h => h.earned), min: +(g.state.gameT / 60).toFixed(1),
         winner: core ? (core.team ? '青' : '赤') : '未決着', score: g.state.score.join('-'),
-        heroes: g.HER.map(h => ({ name: h.def.name, role: h.def.role, ranged: h.def.range >= 200, win: core ? h.team !== core.team : null })),
+        heroes: g.HER.map(h => ({ id: h.def.id, name: h.def.name, ab: ['Q', 'W', 'E', 'R'].map(k => h.def.ab[k].name), role: h.def.role, ranged: h.def.range >= 200, win: core ? h.team !== core.team : null })),
       };
     }, LIMIT);
     results.push(r);
@@ -50,7 +64,9 @@ await browser.close();
 
 const out = opt('out') || process.env.BOT_OUT;
 if (out) (await import('fs')).writeFileSync(out, JSON.stringify(results));
-const { summarize } = await import('./botstats.js');
+const { summarize, skillReport } = await import('./botstats.js');
 console.log('\n' + summarize(results, errors));
+const sk = args.find(a => a === '--skills' || a.startsWith('--skills='));
+if (sk) console.log('\n' + skillReport(results, sk.includes('=') ? sk.split('=')[1].split(',') : null));
 for (const e of errors.slice(0, 5)) console.log(e);
 if (errors.length) process.exit(1);
