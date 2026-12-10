@@ -4,7 +4,7 @@ import { dist, S, mouse } from './state.js';
 import { rad, attackRange, isStruct, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
 import { aimOf, ready } from './aim.js';
-import { SET } from './settings.js';
+import { SET, saveSettings } from './settings.js';
 import { useItem } from './itemEffects.js';
 import { toggleShop, closeShop, shopOpen } from './shop.js';
 
@@ -49,6 +49,11 @@ export function initInput(){
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!(e.buttons&2))mouse.down=false;mouse.x=e.clientX;mouse.y=e.clientY;if(S.running&&S.player)updateMouse()});
 cv.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(S.running&&S.player)updateMouse();
+  if(S.paused){ // 一時停止中は、設定のボタンだけ押せる
+    const b=e.button===0&&(S.pauseBtns||[]).find(r=>mouse.x>=r.x&&mouse.x<=r.x+r.w&&mouse.y>=r.y&&mouse.y<=r.y+r.h);
+    if(b){SET[b.key]=b.val;saveSettings()}
+    return;
+  }
   if(overHUD(mouse.x,mouse.y))return;
   e.preventDefault();
   // 右クリックで移動・攻撃。左クリックは、攻撃移動（A）の地点指定だけに使う
