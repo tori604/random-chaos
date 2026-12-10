@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 
 const N = Number(process.argv[2]) || 10;
 const LIMIT = 40; // 分。これを超えたら未決着
-const JOBS = Math.max(1, Math.min(N, 6, availableParallelism() - 2));
+const JOBS = Math.max(1, Math.min(N, Number(process.env.BOT_JOBS) || 6, availableParallelism() - 2));
 const file = fileURLToPath(new URL('../dist/index.html', import.meta.url));
 
 const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch({ channel: 'msedge' }));
@@ -66,5 +66,6 @@ console.log(`射程別の勝率  ${rates(h => (h.ranged ? '遠距離' : '近接'
 console.log(`クラス別の勝率  ${rates(h => h.role)}`);
 console.log(`英雄別の勝率  ${rates(h => h.name)}`);
 console.log(`エラー ${errors.length} 件`);
+if (process.env.BOT_OUT) (await import('fs')).writeFileSync(process.env.BOT_OUT, JSON.stringify(results));
 for (const e of errors.slice(0, 5)) console.log(e);
 if (errors.length) process.exit(1);

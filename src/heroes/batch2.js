@@ -1,4 +1,5 @@
 // リンドウ・ガロウ・ステラ・ブロック
+import { applySlow } from '../combat.js';
 import { SP, clampRange, later, dist, S, shieldU, buffU, heal, burst, ring, shot, aoe, dash, dealDamage,
   pickEnemy, pickAlly, sector, addMark, marksOf, detonate, deploy, st } from './common.js';
 
@@ -31,20 +32,20 @@ export const BATCH2=[
 
 {id:'garou',name:'ガロウ',title:'鉄牙の獣人',role:'アサシン',glyph:'牙',color:'#c0763a',dmgType:'phys',curve:[66,13],
  ...st(640,100,0,0,68,3.5,.67,.03,32,4.5,32,2,345,130,1.6,0),r:21,ab:{
- Q:{name:'噛みつき',cd:8,cost:0,desc:'敵1体へ跳びかかって 70＋100%攻撃力。相手の体力が50%以下ならクールダウンが半分。',ai:{type:'dash',range:500},
+ Q:{name:'噛みつき',cd:6,cost:0,desc:'敵1体へ跳びかかって 110＋120%攻撃力と1.5秒間40%スロウ。相手の体力が50%以下ならクールダウンが半分。',ai:{type:'dash',range:500},
   cast(h,x,y){
     const t=pickEnemy(h,x,y,500,{aim:320});
     if(!t)return false;
-    const low=t.hp<=t.maxHp*.5,d=70+1.0*SP(h);
-    dash(h,t.x,t.y,{speed:1700,follow:t,onEnd:(u,tg)=>{if(tg&&!tg.dead){dealDamage(u,tg,d,'skill');burst(tg.x,tg.y,'#c0763a',10)}}});
+    const low=t.hp<=t.maxHp*.5,d=110+1.2*SP(h);
+    dash(h,t.x,t.y,{speed:1700,follow:t,onEnd:(u,tg)=>{if(tg&&!tg.dead){dealDamage(u,tg,d,'skill');applySlow(tg,.4,1.5);burst(tg.x,tg.y,'#c0763a',10)}}});
     return low?.5:undefined;
   }},
- W:{name:'遠吠え',cd:12,cost:0,desc:'周りの敵の物理防御を4秒間20%下げる。',ai:{type:'self',range:350},
-  cast(h){aoe(h,h.x,h.y,{r:350,delay:0,debuff:{m:{armorPct:-.2},t:4},color:'#c0763a'})}},
+ W:{name:'遠吠え',cd:8,cost:0,desc:'周りの敵に 40＋60%攻撃力 を与え、物理防御を4秒間20%下げ、1.5秒間30%スロウにする。',ai:{type:'self',range:350},
+  cast(h){aoe(h,h.x,h.y,{r:350,delay:0,dmg:40+.6*SP(h),debuff:{m:{armorPct:-.2},t:4},slow:[.3,1.5],color:'#c0763a'})}},
  E:{name:'血の匂い',cd:14,cost:0,desc:'3秒間、体力が50%以下の敵英雄に向かって走るときの移動速度 +40%。',ai:{type:'buff',range:900},
   cast(h){buffU(h,{hunt:.4},3);ring(h.x,h.y,'#c0763a',60)}},
- R:{name:'狩猟本能',cd:60,cost:0,desc:'6秒間、攻撃速度+60%、ライフスティール20%。',ai:{type:'buff',range:500},
-  cast(h){buffU(h,{as:.6,ls:.2},6);ring(h.x,h.y,'#ff5a3d',90)}}}},
+ R:{name:'狩猟本能',cd:60,cost:0,desc:'6秒間、攻撃速度+80%、ライフスティール25%。',ai:{type:'buff',range:500},
+  cast(h){buffU(h,{as:.8,ls:.25},6);ring(h.x,h.y,'#ff5a3d',90)}}}},
 
 {id:'stella',name:'ステラ',title:'星詠みの占星術師',role:'メイジ',glyph:'星',color:'#7f9dff',dmgType:'magic',ap:55,apg:12,
  ...st(570,100,470,28,51,3,.64,.02,19,4.7,30,1.3,330,335,1.1,1.9),r:21,proj:'#cfe0ff',ab:{

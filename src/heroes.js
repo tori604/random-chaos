@@ -5,6 +5,7 @@ import { BATCH1 } from './heroes/batch1.js';
 import { BATCH2 } from './heroes/batch2.js';
 import { BATCH3 } from './heroes/batch3.js';
 import { BATCH4 } from './heroes/batch4.js';
+import { applyTune } from './heroes/tuning.js';
 
 /* ---------- 英雄 ---------- */
 // ステータスは「レベル1の値」と「レベルごとの成長(…g)」。mp が 0 の英雄はリソースなし
@@ -64,4 +65,5 @@ const BASE=[
 ];
 
 // 追加の英雄は src/heroes/ にまとめている（4体ずつ）
-export const HEROES=[...BASE,...BATCH1,...BATCH2,...BATCH3,...BATCH4];
+// 勝率の調整は heroes/tuning.js の倍率で行う
+export const HEROES=[...BASE,...BATCH1,...BATCH2,...BATCH3,...BATCH4].map(applyTune);
