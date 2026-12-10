@@ -52,7 +52,7 @@ const MINION={
 };
 export function mkMinion(team,type,x,y){
   const sc=1+.08*S.gameT/60,m=MINION[type];
-  const hp=m.hp*sc;
+  const hp=m.hp*sc*(1+TUNE.minionHpLate*Math.max(0,S.gameT/60-TUNE.lateMin)); // 20分以降は、範囲スキルで全滅しないように、体力がさらに伸びる
   return mkUnit({kind:'minion',type,team,x:x??(team?W-760:760),y:y??MIDY+rnd(-70,70),laneY:MIDY+rnd(-90,90),r:m.r,maxHp:hp,hp,dmg:m.dmg*sc,range:m.range,as:m.as,ms:305,armor:m.armor,aiT:0});
 }
 export function mkTower(team,x,tier){return mkUnit({kind:'tower',team,x,y:MIDY,r:38,maxHp:TUNE.towerHp,hp:TUNE.towerHp,armor:TUNE.towerArmor,mr:TUNE.towerArmor,range:TUNE.towerRange,plates:0,tier,aggroT:0})}
