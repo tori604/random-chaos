@@ -44,13 +44,13 @@ export function computeStats(h,init){
   // 最大値の増減は、現在値にも同じだけ反映する（売り買いで回復できないように）
   if(!init&&!h.dead){h.hp=Math.max(1,Math.min(mx,h.hp+mx-old));h.mp=Math.max(0,Math.min(mxMp,h.mp+mxMp-oldMp))}
 }
-// 前衛（騎士）・後衛（魔導士）・大砲（隊長）。towerCut は塔の1発で減る体力の割合
+// 前衛（騎士）・後衛（魔導士）・大砲（隊長）
 const MINION={
-  melee:{hp:480,dmg:14,range:80,as:.8,armor:10,r:17,xp:32,towerCut:.45},
-  caster:{hp:300,dmg:24,range:360,as:.7,armor:0,r:14,xp:26,towerCut:.45},
-  cannon:{hp:900,dmg:45,range:400,as:.7,armor:15,r:23,xp:60,towerCut:.22},
+  melee:{hp:480,dmg:14,range:80,as:.8,armor:10,r:17,xp:32},
+  caster:{hp:300,dmg:24,range:360,as:.7,armor:0,r:14,xp:26},
+  cannon:{hp:900,dmg:45,range:400,as:.7,armor:15,r:23,xp:60},
 };
-function mkMinion(team,type,x,y){
+export function mkMinion(team,type,x,y){
   const sc=1+.08*S.gameT/60,m=MINION[type];
   const hp=m.hp*sc;
   return mkUnit({kind:'minion',type,team,x:x??(team?W-760:760),y:y??MIDY+rnd(-70,70),laneY:MIDY+rnd(-90,90),r:m.r,maxHp:hp,hp,dmg:m.dmg*sc,range:m.range,as:m.as,ms:305,armor:m.armor,aiT:0});
@@ -402,14 +402,23 @@ function updTurret(t,dt){
   for(const u of S.units){if(!isMob(u)||u.dead||u.team===t.team||u.kind==='turret')continue;const d=dist(t,u)-rad(u);if(d<bd){bd=d;b=u}}
   if(b){t.atkCd=o.as;t.face=Math.atan2(b.y-t.y,b.x-t.x);homing(t,b,1200,()=>dealDamage(t.owner,b,o.dmg(t.owner),'dot',o.dtype),o.color,6)}
 }
+// 塔の弾の色：段階が上がるほど濃くなる（青と赤）
+const STACK_COL=[['#8cc6ff','#4aa3ff','#1f6fff','#0a3cd8'],['#ffa0a0','#ff5a5a','#ff2a2a','#c80000']];
 function updTower(tw,dt){
   if(tw.dead)return;tw.atkCd-=dt;tw.aggroT-=dt;
+  if(tw.stack&&S.gameT-tw.stackT>TUNE.towerStackReset){tw.stack=0;tw.gen=(tw.gen||0)+1}
   const inR=u=>u&&!u.dead&&dist(u,tw)<tw.range+rad(u);
   if(tw.target&&(!inR(tw.target)||(tw.target.kind==='hero'&&tw.aggroT<=0&&S.units.some(m=>m.kind==='minion'&&m.team!==tw.team&&inR(m)))))tw.target=null;
   if(!tw.target){let b=null,bd=1e9;for(const u of S.units)if(u.kind==='minion'&&u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}
     if(!b)for(const u of S.HER)if(u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}tw.target=b}
+  if(tw.target!==tw.lastTgt){tw.lastTgt=tw.target;tw.stack=0;tw.gen=(tw.gen||0)+1} // 狙いを変えたら、上がった分は戻る
   if(tw.target&&tw.atkCd<=0){tw.atkCd=.9;const t=tw.target;
-    homing(tw,t,1100,()=>{if(t.kind==='minion')dealDamage(tw,t,t.maxHp*MINION[t.type].towerCut,'auto','true');else dealDamage(tw,t,TUNE.towerDmg+TUNE.towerDmgPerMin*S.gameT/60,'auto','phys')},TCOL[tw.team],9)}
+    // 英雄には、同じ相手に続けて当てるほど強くなる（段階は弾の色と大きさで分かる）。ミニオンには、種類によらず同じダメージ
+    const hero=t.kind==='hero',st=hero?tw.stack||0:0,gen=tw.gen; // 戻したあとに、古い弾が当たって段階を上げないように、世代を持たせる
+    homing(tw,t,1100,()=>{
+      if(!hero)dealDamage(tw,t,TUNE.towerMinionDmg*(1+.08*S.gameT/60),'auto','true');
+      else{dealDamage(tw,t,(TUNE.towerDmg+TUNE.towerDmgPerMin*S.gameT/60)*(1+TUNE.towerStackUp*st),'auto','phys');if(tw.gen===gen){tw.stack=Math.min(TUNE.towerStackMax,st+1);tw.stackT=S.gameT}}
+    },STACK_COL[tw.team][st],9+2*st)}
 }
 /* ---------- 物理 ---------- */
 export function clampPos(u){

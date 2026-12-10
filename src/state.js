@@ -9,6 +9,8 @@ export const TUNE={
   towerHp:8000,towerArmor:60,coreHp:10000,coreArmor:40,
   towerGuard:.66, // 攻める側のミニオンが射程内にいないとき、英雄がタワーに与えるダメージの軽減率
   towerDmg:200,towerDmgPerMin:16,
+  towerMinionDmg:170, // 塔の1発がミニオンに与えるダメージ（前衛・後衛・大砲すべて同じ。ミニオンの体力と同じ割合で時間とともに伸びる）
+  towerStackUp:.4,towerStackMax:3,towerStackReset:3, // 同じ英雄に続けて当てるほど、1発ごとに+40%（最大+120%）。別の相手に変えるか、3秒当てないと戻る
   heroStructDmg:.6, // 英雄がタワー・コアに与えるダメージの倍率（上の軽減はさらに掛かる）
   respawnBase:4,respawnPerLevel:.9, // 復活までの秒数 = base + レベル × perLevel
 };
