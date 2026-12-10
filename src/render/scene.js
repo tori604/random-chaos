@@ -90,3 +90,6 @@ export function draw(){
   drawOverlay();
   if(me)drawHUD();
 }
+
+// テスト用：描画のメモリの使用状況（試合を重ねても増え続けないか確かめる）
+export function glInfo(){let n=0;scene.traverse(()=>n++);return{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length||0,objects:n}}

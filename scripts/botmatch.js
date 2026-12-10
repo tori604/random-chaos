@@ -1,12 +1,15 @@
-// ボット同士の自動対戦。`npm test`（10試合）、`npm test -- 120` で試合数を指定
+// ボット同士の自動対戦。`npm test`（10試合）、`npm test -- 20` で試合数、`npm test -- 20 --jobs=4` で並列数（初期値2）を指定
+// 結果をファイルに残すには --out=結果.json（GitHub Actions の分割実行で使う）
 // ビルド済みの dist/index.html を、PCに入っている Chrome か Edge で開いて早回しする
 import { chromium } from 'playwright-core';
 import { availableParallelism } from 'os';
 import { fileURLToPath, pathToFileURL } from 'url';
 
-const N = Number(process.argv[2]) || 10;
+const args = process.argv.slice(2);
+const opt = name => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
+const N = Number(args.find(a => /^\d+$/.test(a))) || 10;
 const LIMIT = 40; // 分。これを超えたら未決着
-const JOBS = Math.max(1, Math.min(N, Number(process.env.BOT_JOBS) || 6, availableParallelism() - 2));
+const JOBS = Math.max(1, Math.min(N, Number(opt('jobs') || process.env.BOT_JOBS) || 2, availableParallelism() - 1));
 const file = fileURLToPath(new URL('../dist/index.html', import.meta.url));
 
 const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch({ channel: 'msedge' }));
@@ -45,27 +48,9 @@ async function worker() {
 await Promise.all(Array.from({ length: JOBS }, worker));
 await browser.close();
 
-const count = w => results.filter(r => r.winner === w).length;
-const times = results.map(r => r.min).sort((a, b) => a - b);
-const median = (times[(N - 1) >> 1] + times[N >> 1]) / 2;
-
-// 決着した試合で、その分類の英雄が勝った割合
-function rates(key) {
-  const table = new Map();
-  for (const r of results) for (const h of r.heroes) {
-    if (h.win === null) continue;
-    const t = table.get(key(h)) || [0, 0];
-    t[0] += h.win ? 1 : 0; t[1]++;
-    table.set(key(h), t);
-  }
-  return [...table].sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1]).map(([k, [w, n]]) => `${k} ${Math.round(w / n * 100)}%(${n})`).join('  ');
-}
-console.log(`\n青 ${count('青')} / 赤 ${count('赤')} / 未決着 ${count('未決着')}（青の勝率 ${Math.round(count('青') / N * 100)}%）`);
-console.log(`試合時間  最短 ${times[0]}  中央値 ${median.toFixed(1)}  最長 ${times[N - 1]} 分`);
-console.log(`射程別の勝率  ${rates(h => (h.ranged ? '遠距離' : '近接'))}`);
-console.log(`クラス別の勝率  ${rates(h => h.role)}`);
-console.log(`英雄別の勝率  ${rates(h => h.name)}`);
-console.log(`エラー ${errors.length} 件`);
-if (process.env.BOT_OUT) (await import('fs')).writeFileSync(process.env.BOT_OUT, JSON.stringify(results));
+const out = opt('out') || process.env.BOT_OUT;
+if (out) (await import('fs')).writeFileSync(out, JSON.stringify(results));
+const { summarize } = await import('./botstats.js');
+console.log('\n' + summarize(results, errors));
 for (const e of errors.slice(0, 5)) console.log(e);
 if (errors.length) process.exit(1);

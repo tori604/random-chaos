@@ -1,0 +1,74 @@
+# ボット同士の自動対戦（勝率の測定）。手動で起動したときだけ動く。push では動かない
+#   gh workflow run botmatch.yml -f matches=600 [--ref ブランチ名]
+# 試合を shards 個のジョブに分けて同時に回し、最後に結果をまとめて表示する
+name: Bot match
+
+on:
+  workflow_dispatch:
+    inputs:
+      matches:
+        description: 試合数（普段は600。1500は大きな区切りのときだけ）
+        default: '600'
+      shards:
+        description: 分けるジョブの数
+        default: '6'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - id: p
+        run: echo "shards=$(seq -s, 1 ${{ inputs.shards }} | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
+
+  match:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: 自動対戦（このジョブの分）
+        run: |
+          total=${{ inputs.matches }}; shards=${{ inputs.shards }}; i=${{ matrix.shard }}
+          n=$(( total / shards + (i <= total % shards ? 1 : 0) ))
+          echo "ジョブ $i / $shards：$n 試合"
+          node scripts/botmatch.js "$n" --jobs=3 --out="result-$i.json"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-${{ matrix.shard }}
+          path: result-${{ matrix.shard }}.json
+          if-no-files-found: warn
+
+  summary:
+    needs: match
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: result-*
+          merge-multiple: true
+          path: results
+      - name: 結果をまとめる
+        run: |
+          node scripts/botsummary.js results/*.json | tee summary.txt
+          { echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
