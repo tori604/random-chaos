@@ -75,6 +75,8 @@ export function stallReport(results) {
     const lv = t => (s.heroes.filter(h => h.team === t).reduce((a, h) => a + h.lv, 0) / 5).toFixed(1);
     L.push(`#${i + 1} ${r.min}分 スコア${r.score} 直近5分キル ${s.kills5}  赤[${side(0)} 平均Lv${lv(0)}] 青[${side(1)} 平均Lv${lv(1)}]`);
   });
+  L.push('最後の12分（1分ごと） [塔コア体力合計/ミニオン/生存英雄/平均x] 赤|青');
+  st.slice(0, 8).forEach((r, i) => L.push(`#${i + 1} ` + (r.stall.trace || []).filter((_, j) => j % 3 === 2).map(([a, c]) => `[${a.join('/')}|${c.join('/')}]`).join(' ')));
   const all = st.flatMap(r => r.stall.heroes);
   L.push('英雄の出現（未決着の試合）: ' + cnt(all, h => h.id).slice(0, 12).map(([k, v]) => `${k}${v}`).join(' '));
   L.push('オーグメント: ' + cnt(all.flatMap(h => h.augs), x => x).slice(0, 14).map(([k, v]) => `${k}${v}`).join(' '));

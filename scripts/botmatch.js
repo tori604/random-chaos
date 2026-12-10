@@ -30,10 +30,15 @@ async function worker() {
       g.S.casts = []; // スキルの使用回数と命中の記録を取る
       const ready = {}; // 使える状態（クールダウンが終わり、マナ・体力が足りる）だった時間（秒）
       const frame = () => new Promise(done => requestAnimationFrame(() => done()));
-      let n = 0; const hist = []; // 1秒ごとのキル数（未決着のときに、直近5分のキル数を出す）
+      let n = 0; const hist = [], trace = []; // 1秒ごとのキル数（未決着のときに、直近5分のキル数を出す）
       while (!g.state.over && g.state.gameT < limit * 60) {
         g.update(1 / 60);
         if (n % 60 === 0) hist.push(g.state.score[0] + g.state.score[1]);
+        if (n % 3600 === 0) { // 1分ごと：塔とコアの体力の合計・ミニオン数・生きている英雄数・英雄の平均位置（0=赤側の泉、5000=青側の泉）
+          const tm = t => { const us = g.units.filter(u => u.team === t); const hs = g.HER.filter(h => h.team === t && !h.dead);
+            return [Math.round(us.filter(u => (u.kind === 'tower' || u.kind === 'core') && !u.dead).reduce((a, u) => a + u.hp, 0)), us.filter(u => u.kind === 'minion' && !u.dead).length, hs.length, hs.length ? Math.round(hs.reduce((a, h) => a + h.x, 0) / hs.length) : -1] };
+          trace.push([tm(0), tm(1)]);
+        }
         if (n % 30 === 0) for (const h of g.HER) if (!h.dead) { // 0.5秒ごとに、各スキルが使える状態か見る
           const id = h.def.id; ready[id + ':alive'] = (ready[id + ':alive'] || 0) + .5;
           if (h.stunT > 0 || h.fearT > 0 || h.charmT > 0) continue;
@@ -53,7 +58,7 @@ async function worker() {
       if (!core) {
         const st = u => ({ k: u.kind, hp: Math.round(u.hp), max: u.maxHp, dead: !!u.dead });
         const side = t => ({ structs: g.units.filter(u => (u.kind === 'tower' || u.kind === 'core') && u.team === t).map(st), minions: g.units.filter(u => u.kind === 'minion' && !u.dead && u.team === t).length });
-        stall = { teams: [side(0), side(1)], kills5: hist.length > 300 ? hist.at(-1) - hist.at(-301) : null,
+        stall = { teams: [side(0), side(1)], trace: trace.slice(-12), kills5: hist.length > 300 ? hist.at(-1) - hist.at(-301) : null,
           heroes: g.HER.map(h => ({ id: h.def.id, team: h.team, lv: h.level, dead: h.dead, hp: Math.round(h.hp), augs: h.augs.map(a => a.id), items: h.items.map(i => i.id || i), gold: Math.round(h.gold), cs: h.cs })) };
       }
       return {
