@@ -13,7 +13,7 @@ let curChoices=[];
 export function openAug(){if(S.augOpen||S.pendingAug<=0||S.over)return;S.augOpen=true;curChoices=rollAugs(S.player,3);renderAug();augEl.classList.remove('hidden')}
 function renderAug(){
   document.getElementById('augTitle').textContent=`オーグメントを選択（レベル ${S.player.level}）`;
-  cardsEl.innerHTML=curChoices.map((a,i)=>`<div class="card ${a.tier}" tabindex="0" data-i="${i}"><div class="t">${TIERN[a.tier]}</div><div class="n">${a.name}</div><div class="d">${a.desc}</div></div>`).join('');
+  cardsEl.innerHTML=curChoices.map((a,i)=>`<div class="card ${a.tier}" tabindex="0" data-i="${i}"><div class="t">${TIERN[a.tier]}</div><div class="n">${a.name}</div><div class="tags">${a.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="d">${a.desc}</div></div>`).join('');
   augRerollBtn.textContent=`引き直す（残り${S.augRerolls}）`;augRerollBtn.disabled=S.augRerolls<=0;
 }
 export function initUI(){
