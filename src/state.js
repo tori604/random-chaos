@@ -7,7 +7,11 @@ export const DIFF=[{think:.32,acc:.45,dmg:.8},{think:.18,acc:.75,dmg:1},{think:.
 export const TUNE={
   towerRange:420, // 英雄の通常攻撃の射程は、これを超えない
   towerHp:8000,towerArmor:60,coreHp:10000,coreArmor:40,
+<<<<<<< HEAD
   lateMin:20,towerGuardLate:.33, // 20分以降は、塔の軽減を弱める
+=======
+  lateMin:20,minionHpLate:.2, // 20分以降は、ミニオンの体力が、1分ごとに生まれた時点の体力の+20%ずつ余分に伸びる（30分で3倍）
+>>>>>>> tower-b
   towerGuard:.66, // 攻める側のミニオンが射程内にいないとき、英雄がタワーに与えるダメージの軽減率
   towerDmg:200,towerDmgPerMin:16,
   towerMinionDmg:170, // 塔の1発がミニオンに与えるダメージ（前衛・後衛・大砲すべて同じ。ミニオンの体力と同じ割合で時間とともに伸びる）
