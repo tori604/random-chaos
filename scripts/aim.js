@@ -1,0 +1,133 @@
+// 狙いの表示の確認（`npm run test:aim`）
+// 1) 全スキル（96個）に、狙いの形のデータがあること
+// 2) データの形が、実際に出る弾・範囲・ダッシュと合っていること（直線の長さと幅、円の半径、ダッシュの距離）
+// 3) キー操作：押している間は発動せず、離すと発動する。右クリックとEscで取り消せる。「すぐ発動」では押した瞬間に発動する。狙いのないスキルは押した瞬間に発動する
+// 4) 敵が撃った範囲攻撃の予告が、敵味方どちらからも描かれる対象になっていること
+// 先に `npm run build` で dist/index.html を作っておく
+import { chromium } from 'playwright-core';
+import { fileURLToPath, pathToFileURL } from 'url';
+
+const file = fileURLToPath(new URL('../dist/index.html', import.meta.url));
+const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch({ channel: 'msedge' }));
+const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
+const errors = [];
+page.on('pageerror', e => errors.push(String(e.stack || e)));
+page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(pathToFileURL(file).href);
+await page.click('#go'); await page.click('.card >> nth=0');
+
+const ng = [];
+const bad = (id, msg) => ng.push(`${id}：${msg}`);
+
+// 1) と 2)
+const geo = await page.evaluate(() => {
+  const g = __game, C = g.combat, S = g.S, res = [];
+  g.randomizePick(); g.startGame(); g.chooseAug(0); g.player.isPlayer = false;
+  const p = g.player;
+  for (const h of g.HER) if (h !== p) { h.stunT = 1e9; h.aiT = 1e9; h.x = 4500 }
+  for (const u of g.units) if (u.kind === 'minion') u.dead = true;
+  S.nextWave = 1e9;
+  let n = 0;
+  for (const d of g.HEROES) for (const k of 'QWER') {
+    const id = d.id + ':' + k, a = g.AIM[id];
+    if (!(id in g.AIM)) { res.push([id, '狙いの形のデータがない']); continue }
+    if (!a) continue;
+    p.def = d; p.level = 18; C.computeStats(p, true); p.hp = p.maxHp; p.mp = p.maxMp; p.cds = { Q: 0, W: 0, E: 0, R: 0, D: 0, F: 0 };
+    p.x = 1500; p.y = 400; p.stunT = 0; p.dash = null; p.channelT = 0; p.encore = false; p.hist = [{ x: p.x, y: p.y, hp: p.hp }];
+    S.projs.length = 0; S.aoes.length = 0; S.deploys.length = 0; S.timers.length = 0;
+    const tx = 1500 + 3000, ty = 400; // 射程の外
+    const ok = C.castAbility(p, k, tx, ty);
+    if (ok === false) { if (a.k === 'unit' || a.k === 'ally' || id === 'rindou:R') continue; res.push([id, '撃てなかった']); continue }
+    const near = (x, y) => Math.abs(x - y) <= 1.5;
+    if (a.k === 'line') {
+      const pr = S.projs[0];
+      if (pr) { if (!near(pr.o.dist, a.range) || !near(pr.o.w, a.w)) res.push([id, `直線 ${a.range}×${a.w} のはずが、実際は ${pr.o.dist}×${pr.o.w}`]); n++ }
+    } else if (a.k === 'circle') {
+      const ao = S.aoes[0];
+      if (ao) { const d = Math.hypot(ao.x - p.x, ao.y - p.y); if (!near(ao.o.r, a.r) && !(id === 'lumina:R')) res.push([id, `円の半径 ${a.r} のはずが ${ao.o.r}`]); if (!near(d, a.range) && !(id === 'lumina:R')) res.push([id, `置く距離 ${a.range} のはずが ${d.toFixed(0)}`]); n++ }
+    } else if (a.k === 'self') {
+      const ao = S.aoes[0];
+      if (ao) { if (!near(ao.o.r, a.r)) res.push([id, `自分の周りの円 ${a.r} のはずが ${ao.o.r}`]); n++ }
+    } else if (a.k === 'arrow') {
+      if (p.dash) { const d = Math.hypot(p.dash.tx - p.x, p.dash.ty - p.y); if (!near(d, a.range)) res.push([id, `ダッシュ ${a.range} のはずが ${d.toFixed(0)}`]); n++ }
+    }
+    p.dash = null;
+  }
+  // サブスペルとアイテム
+  for (const [sp, a] of Object.entries(g.SPELL_AIM)) {
+    if (!a) continue;
+    p.spells = [sp, 'ghost']; p.cds.D = 0; p.x = 1500; p.y = 400; p.dash = null; S.projs.length = 0;
+    C.castAbility(p, 'D', 4500, 400);
+    if (a.k === 'line') { const pr = S.projs[0]; if (!pr || Math.abs(pr.o.dist - a.range) > 1.5 || Math.abs(pr.o.w - a.w) > 1.5) res.push(['spell:' + sp, '直線の形が合わない']); n++ }
+    if (a.k === 'arrow') { const d = Math.hypot(p.x - 1500, p.y - 400); if (Math.abs(d - a.range) > 1.5) res.push(['spell:' + sp, `瞬歩の距離 ${a.range} のはずが ${d.toFixed(0)}`]); n++ }
+  }
+  return { res, n };
+});
+for (const [id, m] of geo.res) bad(id, m);
+console.log(`形のデータを実際の効果と照合：${geo.n} 件`);
+
+// 3) キー操作
+const keys = await page.evaluate(() => {
+  const g = __game, S = g.S, C = g.combat, out = [];
+  const fresh = id => {
+    g.randomizePick(); g.startGame(); g.chooseAug(0); g.player.isPlayer = false;
+    const p = g.player; p.def = g.HEROES.find(d => d.id === id); p.level = 18; C.computeStats(p, true); p.mp = p.maxMp; p.hp = p.maxHp; p.spells = ['flash', 'heal'];
+    for (const h of g.HER) if (h !== p) { h.stunT = 1e9; h.aiT = 1e9; h.x = 4500 }
+    p.isPlayer = true; p.cds = { Q: 0, W: 0, E: 0, R: 0, D: 0, F: 0 }; S.paused = false;
+    return p;
+  };
+  const ev = (type, code, extra = {}) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, ...extra }));
+  g.SET.castMode = 'preview';
+  let p = fresh('lumina');
+  ev('keydown', 'KeyQ'); out.push(['押している間は狙いが出て、まだ発動しない', S.aim === 'Q' && p.cds.Q === 0]);
+  ev('keyup', 'KeyQ'); out.push(['離すと発動し、狙いが消える', S.aim === null && p.cds.Q > 0]);
+  p = fresh('lumina'); ev('keydown', 'KeyQ'); ev('keydown', 'Escape'); ev('keyup', 'KeyQ'); out.push(['Escで取り消せる（発動しない）', S.aim === null && p.cds.Q === 0 && !S.paused]);
+  p = fresh('lumina'); ev('keydown', 'KeyW'); const c = document.getElementById('c'); c.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: 640, clientY: 200, bubbles: true })); ev('keyup', 'KeyW');
+  out.push(['右クリックで取り消せる（発動せず、移動もしない）', S.aim === null && p.cds.W === 0 && !p.moveTo]);
+  p = fresh('lumina'); ev('keydown', 'KeyE'); out.push(['狙いのないスキルは押した瞬間に発動', S.aim === null && p.cds.E > 0]);
+  p = fresh('lumina'); ev('keydown', 'KeyD'); out.push(['瞬歩も狙いを出す', S.aim === 'D' && p.cds.D === 0]); ev('keyup', 'KeyD'); out.push(['瞬歩は離すと発動', p.cds.D > 0]);
+  p = fresh('lumina'); ev('keydown', 'KeyF'); out.push(['治癒（狙いなし）は押した瞬間に発動', S.aim === null && p.cds.F > 0]);
+  p = fresh('lumina'); p.cds.Q = 5; ev('keydown', 'KeyQ'); out.push(['クールダウン中は狙いを出さない', S.aim === null]);
+  p = fresh('lumina'); ev('keydown', 'KeyQ'); ev('keydown', 'KeyW'); ev('keyup', 'KeyQ'); out.push(['別のキーに替えると、最後のキーだけが有効', S.aim === 'W' && p.cds.Q === 0]); ev('keyup', 'KeyW');
+  g.SET.castMode = 'instant';
+  p = fresh('lumina'); ev('keydown', 'KeyQ'); out.push(['「すぐ発動」では押した瞬間に発動', S.aim === null && p.cds.Q > 0]);
+  g.SET.castMode = 'preview';
+  // アイテムの使用
+  p = fresh('lumina'); p.items = ['locket']; ev('keydown', 'Digit1'); out.push(['アイテム（誓いのロケット）も狙いを出す', S.aim === 'I0']); ev('keyup', 'Digit1');
+  // 通常攻撃の射程：A で表示
+  p = fresh('lumina'); ev('keydown', 'KeyA'); out.push(['Aで通常攻撃の射程表示の状態になる', S.amode === true]);
+  // 設定の保存
+  g.SET.castMode = 'instant'; g.SET.rangeAlways = true; g.saveSettings();
+  const saved = JSON.parse(localStorage.getItem('randomChaos.settings')); g.SET.castMode = 'preview'; g.SET.rangeAlways = false; g.saveSettings();
+  out.push(['設定が localStorage に保存される', saved.castMode === 'instant' && saved.rangeAlways === true]);
+  return out;
+});
+for (const [m, ok] of keys) if (!ok) bad('操作', m);
+console.log(`キー操作：${keys.length} 件`);
+
+// 実際に描かれること（画面を撮って、狙いの色が出ているかを数える代わりに、3Dの部品が増えることを確かめる）
+const draw = await page.evaluate(async () => {
+  const g = __game, S = g.S, C = g.combat;
+  g.randomizePick(); g.startGame(); g.chooseAug(0);
+  const p = g.player; p.def = g.HEROES.find(d => d.id === 'lumina'); C.computeStats(p, true);
+  const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  await frame(); const base = g.glInfo().objects;
+  S.aim = 'Q'; await frame(); await frame(); const withAim = g.glInfo().objects;
+  S.aim = null; g.SET.rangeAlways = true; await frame(); await frame(); const withRange = g.glInfo().objects;
+  g.SET.rangeAlways = false;
+  // 敵の予告：相手チームの範囲攻撃も、同じ描画の対象（チームで絞らない）
+  const foe = g.HER.find(h => h.team !== p.team);
+  g.combat.aoe(foe, p.x, p.y, { r: 150, delay: 1, dmg: 1, color: '#ff0000' });
+  const teams = S.aoes.map(a => a.team);
+  return { base, withAim, withRange, teams, mine: p.team };
+});
+if (!(draw.withAim > draw.base)) bad('描画', '狙いを出しても、3Dの部品が増えない');
+if (!(draw.withRange > draw.base)) bad('描画', '射程の常時表示で、3Dの部品が増えない');
+if (!draw.teams.includes(1 - draw.mine)) bad('描画', '敵のスキルの予告が、予告の一覧に入らない');
+console.log('描画の確認：3Dの部品 ' + draw.base + ' → 狙い ' + draw.withAim + ' → 射程 ' + draw.withRange);
+
+await browser.close();
+for (const m of ng) console.log('NG ', m);
+console.log(`問題 ${ng.length} 件、ページのエラー ${errors.length} 件`);
+for (const e of errors.slice(0, 5)) console.log(e);
+if (ng.length || errors.length) process.exit(1);

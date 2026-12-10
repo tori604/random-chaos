@@ -5,6 +5,7 @@ import { drawSpellIcon } from './spellIcons.js';
 import { ITEMS } from './items.js';
 import { closeShop } from './shop.js';
 import { TIERN, TIERC, rollAugs, applyAug } from './augments.js';
+import { SET, saveSettings } from './settings.js';
 import { mkHero, mkTower, mkCore, burst, ring } from './combat.js';
 
 /* ---------- オーグメント選択UI ---------- */
@@ -23,6 +24,14 @@ augRerollBtn.addEventListener('click',()=>{if(S.augRerolls<=0)return;S.augReroll
 rolled=pick(HEROES);
 for(const [i,key] of ['D','F'].entries())document.getElementById('spell'+key).addEventListener('click',e=>{const b=e.target.closest('button');if(b)chooseSpell(i,b.dataset.id)});
 document.getElementById('reroll').addEventListener('click',()=>{if(startRerolls<=0)return;startRerolls--;let n;do{n=pick(HEROES)}while(n===rolled);rolled=n;renderHeroCard()});
+// 設定（スキルの発動・通常攻撃の射程）。localStorage に保存する
+function syncSettings(){
+  for(const b of document.querySelectorAll('#castMode button'))b.classList.toggle('on',b.dataset.m===SET.castMode);
+  for(const b of document.querySelectorAll('#rangeMode button'))b.classList.toggle('on',(b.dataset.m==='1')===SET.rangeAlways);
+}
+syncSettings();
+document.getElementById('castMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET.castMode=b.dataset.m;saveSettings();syncSettings()});
+document.getElementById('rangeMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET.rangeAlways=b.dataset.m==='1';saveSettings();syncSettings()});
 document.getElementById('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.diff=+b.dataset.d;for(const x of document.querySelectorAll('#diff button'))x.classList.toggle('on',x===b)});
 document.getElementById('go').addEventListener('click',startGame);
 document.getElementById('again').addEventListener('click',()=>{document.getElementById('over').classList.add('hidden');rolled=pick(HEROES);startRerolls=2;renderHeroCard();document.getElementById('start').classList.remove('hidden');S.running=false});
@@ -60,7 +69,7 @@ function renderHeroCard(){
 export function randomizePick(){rolled=pick(HEROES);mySpells.splice(0,2,...shuffle(SPELL_IDS).slice(0,2))}
 
 export function startGame(){
-  S.units=[];S.HER=[];S.projs=[];S.aoes=[];S.deploys=[];S.cages=[];S.parts=[];S.texts=[];S.timers=[];S.feed=[];S.score=[0,0];S.gameT=0;S.nextWave=4;S.wave=0;closeShop();S.over=false;S.paused=false;S.augRerolls=3;S.pendingAug=0;S.augOpen=false;S.amode=false;S.showScore=false;mouse.down=false;S.hudRects=[];
+  S.aim=null;S.units=[];S.HER=[];S.projs=[];S.aoes=[];S.deploys=[];S.cages=[];S.parts=[];S.texts=[];S.timers=[];S.feed=[];S.score=[0,0];S.gameT=0;S.nextWave=4;S.wave=0;closeShop();S.over=false;S.paused=false;S.augRerolls=3;S.pendingAug=0;S.augOpen=false;S.amode=false;S.showScore=false;mouse.down=false;S.hudRects=[];
   for(const t of [0,1]){const s=t?-1:1,b=t?W:0;mkTower(t,b+s*1750,1);mkTower(t,b+s*1150,2);mkCore(t,b+s*600)}
   S.relics=[{x:1450,y:MIDY-150,t:30},{x:2150,y:MIDY+160,t:30},{x:W-2150,y:MIDY-160,t:30},{x:W-1450,y:MIDY+150,t:30}];
   const allies=shuffle(HEROES.filter(h=>h!==rolled)).slice(0,4),enemies=shuffle(HEROES).slice(0,5);

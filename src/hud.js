@@ -2,7 +2,7 @@ import { ctx, CW, CH, rr } from './render/canvas.js';
 import { W, LT, LB, TCOL, TNAME, clamp, S, mouse } from './state.js';
 import { viewRangeX } from './render/scene.js';
 import { TIERC } from './augments.js';
-import { AD, AP, SP, hasMana, effMS, effAS, isStruct } from './util.js';
+import { AD, AP, SP, hasMana, effMS, effAS, isStruct, attackRange } from './util.js';
 import { xpNeed, cdOf, costOf, hpCostOf } from './combat.js';
 import { spellOf } from './spells.js';
 import { drawSpellIcon } from './spellIcons.js';
@@ -44,6 +44,9 @@ export function drawHUD(){
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(pcx,pcy,pr,0,7);ctx.fill();ctx.strokeStyle=TCOL[0];ctx.lineWidth=3;ctx.stroke();
   ctx.fillStyle='#10162a';ctx.font='800 36px "Shippori Mincho",serif';ctx.textAlign='center';ctx.fillText(h.def.glyph,pcx,pcy+2);
   ctx.beginPath();ctx.arc(pcx+pr*.75,pcy+pr*.75,13,0,7);ctx.fillStyle='#10162a';ctx.fill();ctx.strokeStyle='#f3d27e';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#f3d27e';ctx.font='800 12px sans-serif';ctx.fillText(h.level,pcx+pr*.75,pcy+pr*.75);
+  // 通常攻撃のアイコン（顔の絵）：マウスを乗せている間、通常攻撃の射程を地面に出す
+  S.hudSlots.push({k:'attack',x:pcx-pr,y:pcy-pr,w:pr*2,h:pr*2});
+  ctx.beginPath();ctx.arc(pcx-pr*.75,pcy+pr*.75,11,0,7);ctx.fillStyle='#10162a';ctx.fill();ctx.strokeStyle='#ff9d9d';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ff9d9d';ctx.font='800 12px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.fillText('攻',pcx-pr*.75,pcy+pr*.75+1);
   const ax=px+110;let x=ax;
   for(const k of ['Q','W','E','R']){const ab=h.def.ab[k];slot(x,py+10,s,k,ab.name,h.cds[k],cdOf(h,k),k==='R'&&h.level<6,k==='R'&&h.level<6?'Lv6':'',null,h.mp<costOf(h,k)||(hpCostOf(h,k)>0&&h.hp<=hpCostOf(h,k)));x+=s+gap}
   x+=6;
@@ -105,6 +108,7 @@ export function drawHUD(){
   S.hover=S.hudSlots.find(r=>mouse.x>=r.x&&mouse.x<=r.x+r.w&&mouse.y>=r.y&&mouse.y<=r.y+r.h);
   if(S.hover){const k=S.hover.k;let name,desc,cd,cost=0;
     if(k==='item'){const it=ITEMS[h.items[S.hover.i]];name=it.name;desc=itemDesc(it);cd=null}
+    else if(k==='attack'){name='通常攻撃';desc=`射程 ${Math.round(attackRange(h))}。右クリックで敵を指すと攻撃する。乗せている間、射程を地面に表示する（Aを押している間も表示）。`;cd=null}
     else
     if(k==='D'||k==='F'){const sp=spellOf(h,k);name=sp.kana?`${sp.name}（${sp.kana}）`:sp.name;desc=sp.desc(h);cd=sp.cd}
     else{const ab=h.def.ab[k];name=ab.name;desc=ab.desc;cd=cdOf(h,k).toFixed(1);cost=costOf(h,k);

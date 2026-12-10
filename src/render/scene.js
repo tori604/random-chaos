@@ -6,6 +6,7 @@ import { cv, ctx, CW, CH } from './canvas.js';
 import { buildMap } from './map.js';
 import { buildUnits } from './units.js';
 import { buildEffects } from './effects.js';
+import { buildAimFx } from './aimfx.js';
 import { drawOverlay } from './overlay.js';
 import { drawHUD } from '../hud.js';
 
@@ -78,7 +79,7 @@ export function viewRangeX(){
 }
 
 export function draw(){
-  updaters||=[buildMap(scene),buildUnits(scene),buildEffects(scene)];
+  updaters||=[buildMap(scene),buildUnits(scene),buildEffects(scene),buildAimFx(scene)];
   const me=S.player;
   if(me){const ty=MIDY+(me.y-MIDY)*.35;cam.x+=(me.x-cam.x)*.12;cam.y+=(ty-cam.y)*.12}
   placeCamera();
