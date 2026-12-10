@@ -51,10 +51,10 @@ const BASE=[
  R:{name:'狂戦士化',cd:70,cost:0,desc:'8秒間巨大化し、攻撃力+30%・攻撃速度+40%。体力15%回復。',ai:{type:'buff',range:500},cast(h){buffU(h,{size:.3,ad:.3,as:.4},8);heal(h,h.maxHp*.15);ring(h.x,h.y,'#ff7043',120)}}}},
 {id:'veno',name:'ベノ',title:'毒霧の錬金術師',role:'メイジ',glyph:'毒',color:'#b5e36b',dmgType:'magic',ap:54,apg:12,
  hp:480,hpg:83,mp:430,mpg:28,ad:52,adg:3,as:0.64,asg:0.02,armor:20,armorg:4.7,mr:30,mrg:1.3,ms:330,range:329,hpr:1.1,mpr:1.9,r:21,proj:'#d9ff9a',ab:{
- Q:{name:'毒瓶',cd:5,cost:50,desc:'毒の瓶を投げ、2秒かけて計 56+80%魔力。',ai:{type:'aoe',range:740},cast(h,x,y){const p=clampRange(h,x,y,750);aoe(h,p.x,p.y,{r:150,delay:.45,ticks:4,interval:.5,dmg:14+.2*SP(h),color:'#a6e05a'})}},
- W:{name:'酸の霧',cd:11,cost:70,desc:'足元に3秒間霧を張り、毎秒 16+24%魔力とスロウ。',ai:{type:'self',range:250},cast(h){aoe(h,h.x,h.y,{r:210,delay:0,ticks:6,interval:.5,dmg:8+.12*SP(h),slow:[.35,.6],color:'#7fd36b'})}},
+ Q:{name:'毒瓶',cd:5,cost:50,desc:'毒の瓶を投げ、2秒かけて計 48+72%魔力。',ai:{type:'aoe',range:740},cast(h,x,y){const p=clampRange(h,x,y,750);aoe(h,p.x,p.y,{r:150,delay:.45,ticks:4,interval:.5,dmg:12+.18*SP(h),color:'#a6e05a'})}},
+ W:{name:'酸の霧',cd:11,cost:70,desc:'足元に3秒間霧を張り、毎秒 14+22%魔力とスロウ。',ai:{type:'self',range:250},cast(h){aoe(h,h.x,h.y,{r:210,delay:0,ticks:6,interval:.5,dmg:7+.11*SP(h),slow:[.35,.6],color:'#7fd36b'})}},
  E:{name:'跳び退き',cd:10,cost:50,desc:'マウス方向へ跳ぶ。',ai:{type:'escape'},cast(h,x,y){dash(h,x,y,{dist:320,speed:1300})}},
- R:{name:'大爆薬',cd:65,cost:100,desc:'1.1秒後に大爆発。120+92%魔力。',ai:{type:'aoe',range:800},cast(h,x,y){const p=clampRange(h,x,y,800);aoe(h,p.x,p.y,{r:300,delay:1.1,dmg:120+.92*SP(h),color:'#d4ff5a'})}}}},
+ R:{name:'大爆薬',cd:65,cost:100,desc:'1.1秒後に大爆発。108+82%魔力。',ai:{type:'aoe',range:800},cast(h,x,y){const p=clampRange(h,x,y,800);aoe(h,p.x,p.y,{r:300,delay:1.1,dmg:108+.82*SP(h),color:'#d4ff5a'})}}}},
 {id:'elvira',name:'エルヴィーラ',title:'聖槍の姫騎士',role:'ファイター',glyph:'槍',color:'#f3d27e',dmgType:'phys',curve:[60,11],
  hp:620,hpg:99,mp:300,mpg:30,ad:64,adg:3.5,as:0.66,asg:0.03,armor:34,armorg:4.8,mr:32,mrg:2,ms:340,range:170,hpr:1.7,mpr:1.6,r:23,ab:{
  Q:{name:'刺突',cd:5,cost:45,desc:'槍で前方を貫き、62+89%攻撃力。',ai:{type:'shot',range:400,speed:2400},cast(h,x,y){shot(h,x,y,{speed:2400,dist:420,w:44,pierce:1,dmg:62+.89*SP(h),color:'#fff1c2'})}},
