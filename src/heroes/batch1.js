@@ -62,7 +62,7 @@ export const BATCH1=[
  ...st(590,100,380,30,52,3,.63,.02,23,4.5,30,1.3,335,270,1.2,2),r:21,proj:'#eef2ff',ab:{
  Q:{name:'銀盆投げ',cd:7,cost:50,desc:'銀盆をブーメランのように投げる。行きと帰りの両方で 50＋70%魔力。',ai:{type:'shot',range:600,speed:1100},
   cast(h,x,y){shot(h,x,y,{speed:1100,dist:600,w:44,dmg:50+.7*SP(h),pierce:1,boomerang:1,color:'#eef2ff'})}},
- W:{name:'ティータイム',cd:14,cost:70,desc:'紅茶を置く。拾った味方英雄は 70＋70%魔力 回復し、3秒間少し足が速くなる（15秒）。',ai:{type:'heal',range:380},
+ W:{name:'ティータイム',cd:14,cost:70,desc:'紅茶を置く。拾った味方英雄は 70＋70%魔力 回復し、3秒間少し足が速くなる（15秒）。',ai:{type:'tea',range:230},
   cast(h,x,y){const p=clampRange(h,x,y,250);deploy({type:'tea',owner:h,team:h.team,x:p.x,y:p.y,t:15,heal:70+.7*SP(h),color:'#ffd1a0'})}},
  E:{name:'おもてなし',cd:14,cost:60,desc:'味方英雄のもとへ駆けつけ、その味方に 70＋70%魔力 のシールド（2.5秒）。',ai:{type:'ally',range:800,self:false,hp:.85},
   cast(h,x,y){

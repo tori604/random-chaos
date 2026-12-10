@@ -4,6 +4,7 @@ import { act, castAbility } from './combat.js';
 import { spellKey, IGNITE } from './spells.js';
 import { useItem, has } from './itemEffects.js';
 import { ITEMS } from './items.js';
+import { marksOf } from './mech.js';
 
 /* ---------- ボットAI ---------- */
 function enemyTowerAt(team,x,y,pad){for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team!==team&&Math.hypot(tw.x-x,tw.y-y)<tw.range+(pad||0))return tw;return null}
@@ -121,11 +122,14 @@ function botSpells(h,e,nd){
   }
   return false;
 }
+// 射程内にいる敵英雄の数（ミニオンは数えない）
+const heroesNear=(h,r)=>S.HER.filter(e=>e.team!==h.team&&!e.dead&&dist(e,h)<r+rad(e));
 function botAbilities(h,t,nd,defensive){
   const hpP=h.hp/h.maxHp;
   const saveMana=hasMana(h)&&h.mp<h.maxMp*.3; // 残り3割を切ったら、ミニオンにはスキルを使わない
   for(const k of ['R','Q','W','E']){
     const ab=h.def.ab[k];if(h.cds[k]>0||(k==='R'&&h.level<6))continue;
+    if(h.def.hpCost&&hpP<.35)continue; // 体力を使う英雄は、体力が35%を切ったらスキルを使わない
     const ai=ab.ai;let fire=null;
     switch(ai.type){
       case 'shot':case 'aoe':
@@ -139,8 +143,24 @@ function botAbilities(h,t,nd,defensive){
       case 'selfDef':if(t&&nd<520&&hpP<.75)fire={x:h.x,y:h.y};break;
       case 'dash':if(!defensive&&t&&nd<ai.range&&nd>140&&hpP>.45&&!enemyTowerAt(h.team,t.x,t.y,0))fire={x:t.x,y:t.y};break;
       case 'escape':if(t&&nd<380&&hpP<.45){const dir=(h.team?1:-1)*(ai.invert?-1:1);fire={x:h.x+dir*300,y:h.y+rnd(-100,100)}}break;
-      case 'buff':if(!defensive&&t&&nd<ai.range)fire={x:h.x,y:h.y};break;
-      case 'allyBuff':if(t&&nd<700)fire={x:h.x,y:h.y};break;
+      case 'buff':if(!defensive&&heroesNear(h,ai.range).length)fire={x:h.x,y:h.y};break; // 敵英雄が射程内にいるときだけ（ミニオン相手には使わない）
+      case 'allyBuff':if(heroesNear(h,700).length)fire={x:h.x,y:h.y};break;
+      case 'mark':{ // 刻印の付いた敵がいるときだけ（距離は問わない）
+        const m=marksOf(h,ai.key,ai.range).sort((a,b)=>dist(a,h)-dist(b,h))[0];
+        if(!defensive&&m&&!enemyTowerAt(h.team,m.x,m.y,0))fire={x:m.x,y:m.y};
+        break}
+      case 'tea':{ // 体力が減っている味方英雄の足元か、少し後ろ（敵から離れる側）に置く。いなければ使わない
+        let b=null,bh=.65;
+        for(const a of S.HER)if(a.team===h.team&&!a.dead&&dist(a,h)<ai.range){const r=a.hp/a.maxHp;if(r<bh){bh=r;b=a}}
+        if(b){
+          const e=nearestEnemy(b,900,false),d=e?dist(b,e)||1:0;
+          fire=e?{x:b.x+(b.x-e.x)/d*40,y:b.y+(b.y-e.y)/d*40}:{x:b.x,y:b.y};
+        }
+        break}
+      case 'guard':{ // 範囲内に味方英雄がいて、その体力が60%未満か、近くに敵英雄が2人以上いるとき
+        const al=S.HER.filter(a=>a.team===h.team&&a!==h&&!a.dead&&dist(a,h)<ai.range);
+        if(al.length&&(al.some(a=>a.hp/a.maxHp<.6)||heroesNear(h,ai.range).length>=2))fire={x:h.x,y:h.y};
+        break}
       case 'ally':{
         // いちばん傷ついた味方英雄（敵が近いときだけ）。ai.self=false なら自分以外
         let b=null,bh=ai.hp??.75;

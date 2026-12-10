@@ -13,7 +13,7 @@ export const BATCH2=[
     buffU(h,{dr:.3},2,'root');ring(h.x,h.y,'#9fe0a0',70);
     later(2,()=>{if(!h.dead)aoe(h,h.x,h.y,{r:260,delay:0,root:.75,color:'#9fe0a0'})});
   }},
- E:{name:'一輪挿し',cd:9,cost:0,desc:'刻印の付いた敵へ跳び、刻印を起爆して 78＋100%攻撃力。',ai:{type:'dash',range:700},
+ E:{name:'一輪挿し',cd:9,cost:0,desc:'刻印の付いた敵へ跳び、刻印を起爆して 78＋100%攻撃力。',ai:{type:'mark',key:'flower',range:700},
   cast(h,x,y){
     const list=marksOf(h,'flower',700).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
     const t=list[0];

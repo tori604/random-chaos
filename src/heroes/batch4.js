@@ -35,7 +35,7 @@ export const BATCH4=[
   }},
  E:{name:'お掃除',cd:11,cost:60,desc:'周りの敵の強化効果（攻撃速度アップなどのバフ）を消し、2秒の35%スロウ。',ai:{type:'self',range:300},
   cast(h){aoe(h,h.x,h.y,{r:300,delay:0,dispel:1,slow:[.35,2],color:'#e8e0d0'})}},
- R:{name:'屋敷の守り',cd:75,cost:100,desc:'6秒間、近くの味方英雄が受けるダメージの30%を代わりに受ける。その間、自分の物理防御と魔法防御 +40%。',ai:{type:'allyBuff'},
+ R:{name:'屋敷の守り',cd:75,cost:100,desc:'6秒間、近くの味方英雄が受けるダメージの30%を代わりに受ける。その間、自分の物理防御と魔法防御 +40%。',ai:{type:'guard',range:600},
   cast(h){h.guard={t:6,rate:.3,r:600};buffU(h,{defPct:.4},6,'estate');ring(h.x,h.y,'#ffe6a8',600)}}}},
 
 {id:'volt',name:'ヴォルト',title:'機械仕掛けの工兵',role:'メイジ',glyph:'機',color:'#5fb0ff',dmgType:'magic',ap:54,apg:12,
