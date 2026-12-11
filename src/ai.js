@@ -162,6 +162,10 @@ function botAbilities(h,t,nd,defensive){
         if(t&&!t.dead&&nd<ai.range+rad(t))fire={x:t.x,y:t.y};
         else if(!defensive&&!saveMana&&k!=='R'&&S.units.filter(u=>u.kind==='minion'&&!u.dead&&u.team!==h.team&&dist(u,h)<ai.range).length>=3&&Math.random()<.3)fire={x:h.x,y:h.y};
         break;
+      case 'turret':{ // 砲台：敵が近くにいるときに、自分のすぐ前（自分から150以内）に置く。前線に置いて壊されないようにする。すでに2台が十分もつなら置かない
+        const mine=S.units.filter(u=>u.kind==='turret'&&!u.dead&&u.owner===h&&u.turret.id===ai.id);
+        if(t&&!t.dead&&nd<ai.range&&!(mine.length>=2&&mine.every(u=>u.life>8))&&!defensive){const d=Math.max(1,nd),k2=Math.min(150,d*.5)/d;fire={x:h.x+(t.x-h.x)*k2,y:h.y+(t.y-h.y)*k2}}
+        break}
       case 'selfDef':if(t&&nd<520&&hpP<.75)fire={x:h.x,y:h.y};break;
       case 'dash':if(!defensive&&t&&nd<ai.range&&nd>140&&hpP>.45&&!enemyTowerAt(h.team,t.x,t.y,0))fire={x:t.x,y:t.y};break;
       case 'escape':if(t&&nd<380&&hpP<.45){const dir=(h.team?1:-1)*(ai.invert?-1:1);fire={x:h.x+dir*300,y:h.y+rnd(-100,100)}}break;
