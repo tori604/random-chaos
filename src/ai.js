@@ -1,4 +1,4 @@
-import { LT, LB, MIDY, rnd, clamp, dist, S, DIFF } from './state.js';
+import { LT, LB, MIDY, rnd, clamp, dist, S, DIFF, TUNE } from './state.js';
 import { rad, AD, hasMana, attackRange, isStruct, towerCovered, fountainX, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
 import { spellKey, IGNITE } from './spells.js';
@@ -61,7 +61,7 @@ function botThink(h){
   // 塔の下で殴られていたら下がる
   const twHere=enemyTowerAt(h.team,h.x,h.y,rad(h));
   // 勝てそうで体力に余裕があるときは、ミニオンがいなくても塔の下で戦う。ただし、塔に狙われていて体力が半分を切ったら下がる
-  const aggro=pushScore(h)>=1&&hpP>=.55;
+  const aggro=pushScore(h)>=TUNE.aggroScore&&hpP>=TUNE.aggroHp;
   const dive=aggro&&!(twHere&&twHere.target===h&&hpP<.5);
   if(twHere&&(twHere.target===h||!towerCovered(twHere))&&!dive&&!(near&&near.hp/near.maxHp<.2)){h.target=null;h.moveTo={x:twHere.x-dir*(twHere.range+80),y:h.y};botAbilities(h,near,nd,true);return}
   let tgt=null;
