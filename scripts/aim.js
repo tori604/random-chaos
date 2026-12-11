@@ -105,6 +105,21 @@ const keys = await page.evaluate(() => {
 for (const [m, ok] of keys) if (!ok) bad('操作', m);
 console.log(`キー操作：${keys.length} 件`);
 
+// 一時停止画面の設定ボタン
+await page.evaluate(() => { __game.randomizePick(); __game.startGame(); __game.chooseAug(0); __game.SET.castMode = 'preview'; __game.SET.rangeAlways = false });
+await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+const btn = await page.evaluate(() => __game.S.pauseBtns.map(b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, key: b.key, val: b.val })));
+if (btn.length !== 4) bad('一時停止', 'ボタンが4つ出ていない');
+for (const b of btn.filter(b => (b.key === 'castMode' && b.val === 'instant') || (b.key === 'rangeAlways' && b.val === true))) await page.mouse.click(b.x, b.y);
+const after = await page.evaluate(() => ({ s: { ...__game.SET }, saved: JSON.parse(localStorage.getItem('randomChaos.settings')), paused: __game.S.paused, moved: !!__game.player.moveTo }));
+if (after.s.castMode !== 'instant' || after.s.rangeAlways !== true) bad('一時停止', '設定のボタンで切り替わらない');
+if (after.saved?.castMode !== 'instant') bad('一時停止', '切り替えが保存されない');
+if (!after.paused || after.moved) bad('一時停止', '設定のクリックで、再開したり移動の指示が出たりした');
+await page.screenshot({ path: process.env.AIM_SHOT || 'pause.png' });
+await page.keyboard.press('Escape');
+await page.evaluate(() => { __game.SET.castMode = 'preview'; __game.SET.rangeAlways = false; __game.saveSettings() });
+console.log('一時停止画面の設定：確認');
+
 // 実際に描かれること（画面を撮って、狙いの色が出ているかを数える代わりに、3Dの部品が増えることを確かめる）
 const draw = await page.evaluate(async () => {
   const g = __game, S = g.S, C = g.combat;

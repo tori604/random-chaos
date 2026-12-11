@@ -8,6 +8,7 @@ import { spellOf } from './spells.js';
 import { drawSpellIcon } from './spellIcons.js';
 import { ITEMS, ACTIVE, TIER_COLOR, itemDesc } from './items.js';
 import { canShop } from './store.js';
+import { SET } from './settings.js';
 import { drawItemIcon } from './itemIcons.js';
 
 /* ---------- HUD ---------- */
@@ -23,6 +24,23 @@ function slot(x,y,s,k,label,cd,max,locked,sub,icon,noMana){
   if(sub){ctx.fillStyle='#ffe98a';ctx.font='700 10px sans-serif';ctx.fillText(sub,x+s/2,y+s-7)}
   ctx.fillStyle='#f3d27e';ctx.font='800 11px sans-serif';ctx.textAlign='left';ctx.fillText(k,x+4,y+9);
   S.hudSlots.push({k,x,y,w:s,h:s});
+}
+// 一時停止画面の設定（スキルの発動、通常攻撃の射程の常時表示）。ボタンの位置は S.pauseBtns に入れ、クリックは input.js が受ける
+function pauseMenu(){
+  S.pauseBtns=[];
+  const rows=[['スキルの発動',[['範囲を見てから発動','castMode','preview'],['すぐ発動','castMode','instant']]],['通常攻撃の射程',[['Aを押している間だけ','rangeAlways',false],['常にうっすら表示','rangeAlways',true]]]];
+  let y=CH/2+64;ctx.textBaseline='middle';
+  for(const [label,opts] of rows){
+    ctx.textAlign='right';ctx.font='700 14px "Zen Kaku Gothic New",sans-serif';ctx.fillStyle='#a9b8dc';ctx.fillText(label,CW/2-120,y);
+    let x=CW/2-108;
+    for(const [txt,key,val] of opts){
+      const w=txt.length*14+28,on=SET[key]===val;
+      rr(x,y-16,w,32,8);ctx.fillStyle=on?'#2a3f7a':'#151d36';ctx.fill();ctx.strokeStyle=on?'#f3d27e':'#33457a';ctx.lineWidth=on?2:1;ctx.stroke();
+      ctx.textAlign='center';ctx.fillStyle=on?'#fff':'#93a3c9';ctx.font='700 13px "Zen Kaku Gothic New",sans-serif';ctx.fillText(txt,x+w/2,y+1);
+      S.pauseBtns.push({x,y:y-16,w,h:32,key,val});x+=w+10;
+    }
+    y+=46;
+  }
 }
 export function drawHUD(){
   const h=S.player;S.hudSlots=[];S.hudRects=[];
@@ -121,7 +139,7 @@ export function drawHUD(){
   if(S.amode){ctx.fillStyle='#ffb37d';ctx.font='700 13px sans-serif';ctx.textAlign='center';ctx.fillText('攻撃移動：左クリックで地点を指定（右クリックで通常の移動に戻る）',CW/2,py-14)}
   // 死亡
   if(h.dead&&!S.over){ctx.fillStyle='rgba(20,22,30,.45)';ctx.fillRect(0,0,CW,CH);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='800 30px "Shippori Mincho",serif';ctx.fillText(`復活まで ${Math.ceil(h.respawnT)} 秒`,CW/2,CH*.38)}
-  if(S.paused&&!S.augOpen){ctx.fillStyle='rgba(6,10,22,.6)';ctx.fillRect(0,0,CW,CH);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='800 34px "Shippori Mincho",serif';ctx.fillText('一時停止中',CW/2,CH/2-10);ctx.font='15px sans-serif';ctx.fillStyle='#a9b8dc';ctx.fillText('Esc で再開',CW/2,CH/2+26)}
+  if(S.paused&&!S.augOpen){ctx.fillStyle='rgba(6,10,22,.6)';ctx.fillRect(0,0,CW,CH);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='800 34px "Shippori Mincho",serif';ctx.fillText('一時停止中',CW/2,CH/2-10);ctx.font='15px sans-serif';ctx.fillStyle='#a9b8dc';ctx.fillText('Esc で再開',CW/2,CH/2+26);pauseMenu()}
   if(S.showScore)drawBoard();
 }
 function wrap(t,w){const out=[];let line='';for(const ch of t){if(ctx.measureText(line+ch).width>w){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
