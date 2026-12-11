@@ -14,8 +14,8 @@ for(const b of LEFT){
 }
 export const REVEAL_ATTACK=1,REVEAL_HIT=2; // 草むらの中から攻撃・スキルを使うと1秒、スキルが当たると2秒見える
 
-export function bushAt(x,y){
-  for(let i=0;i<BUSHES.length;i++){const b=BUSHES[i],dx=(x-b.x)/b.rx,dy=(y-b.y)/b.ry;if(dx*dx+dy*dy<1)return i}
+export function bushAt(x,y,pad=0){ // pad：草むらの縁から、これだけ外側までを「そば」として数える
+  for(let i=0;i<BUSHES.length;i++){const b=BUSHES[i],dx=(x-b.x)/(b.rx+pad),dy=(y-b.y)/(b.ry+pad);if(dx*dx+dy*dy<1)return i}
   return -1;
 }
 const isMobKind=u=>u.kind==='hero'||u.kind==='minion'||u.kind==='turret';

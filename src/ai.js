@@ -1,4 +1,4 @@
-import { canSee } from './vision.js';
+import { canSee, bushAt, BUSHES } from './vision.js';
 import { W, LT, LB, MIDY, rnd, clamp, dist, S, DIFF, TUNE } from './state.js';
 import { rad, AD, hasMana, attackRange, isStruct, towerCovered, fountainX, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
@@ -37,7 +37,54 @@ export function pushScore(h){
   if(!a)return -9;if(!e)return 9;
   return (a-e)+(ha/he-1)*2;
 }
+// ---- 草むら ----
+// 敵英雄が草むらのそばで見えなくなったら、その草むらを8秒間「あやしい」と覚える（見えている敵の位置しか覚えない）
+const MEM=[{t:-1,last:{},probe:{}},{t:-1,last:{},probe:{}}];
+function suspects(team){
+  const m=MEM[team];
+  if(m.t>S.gameT){m.last={};m.probe={}} // 新しい試合
+  if(m.t!==S.gameT){
+    m.t=S.gameT;
+    for(const e of S.HER){
+      if(e.team===team)continue;
+      if(e.dead){delete m.last[e.id];continue}
+      if(canSee(team,e))m.last[e.id]={t:S.gameT,b:bushAt(e.x,e.y,90)};
+    }
+  }
+  const out=[];
+  for(const e of S.HER){
+    if(e.team===team||e.dead||canSee(team,e))continue;
+    const l=m.last[e.id];if(l&&l.b>=0&&S.gameT-l.t<8&&!out.includes(l.b))out.push(l.b);
+  }
+  return out;
+}
+// 体力に余裕があるとき、あやしい草むらへ範囲スキルを撃ち込んで確かめる（当たると2秒見える）
+function botProbe(h){
+  const m=MEM[h.team];
+  for(const b of suspects(h.team).sort((p,q)=>dist(h,BUSHES[p])-dist(h,BUSHES[q]))){
+    const bu=BUSHES[b];if((m.probe[b]||0)>S.gameT)continue;
+    for(const k of ['Q','W','E']){
+      const ai=h.def.ab[k].ai;
+      if(ai?.type!=='aoe'||h.cds[k]>0||dist(h,bu)>ai.range)continue;
+      if(hasMana(h)&&h.mp<h.maxMp*.4)continue;
+      if(castAbility(h,k,bu.x,bu.y)){m.probe[b]=S.gameT+5;return true}
+    }
+  }
+  return false;
+}
+// 逃げるとき、後ろ寄りの近い草むらで姿を消す
+function hideBush(h,dir){
+  let best=-1,bd=450;
+  BUSHES.forEach((b,i)=>{const d=dist(h,b);if(d<bd&&(b.x-h.x)*dir<=120&&!enemyTowerAt(h.team,b.x,b.y,0)&&!S.HER.some(e=>e.team!==h.team&&!e.dead&&canSee(h.team,e)&&bushAt(e.x,e.y)===i)){bd=d;best=i}});
+  return best;
+}
 function botThink(h){
+  suspects(h.team); // 見えている敵の位置を覚える
+  botThink0(h);
+  // あやしい草むらの中へは、自分から入らない（縁で止まる）
+  if(h.moveTo){const b=bushAt(h.moveTo.x,h.moveTo.y);if(b>=0&&suspects(h.team).includes(b)&&bushAt(h.x,h.y)!==b)h.moveTo={x:BUSHES[b].x-(h.team?-1:1)*(BUSHES[b].rx+40),y:h.moveTo.y}}
+}
+function botThink0(h){
   const dir=h.team?-1:1,hpP=h.hp/h.maxHp,myR=attackRange(h);
   let near=null,nd=1e9;for(const e of S.HER){if(e.dead||e.team===h.team||!canSee(h.team,e))continue;const d=dist(h,e);if(d<nd){nd=d;near=e}} // 見えない敵の位置は分からない
   const threat=nd<900,home=guardSpot(h);
@@ -52,8 +99,13 @@ function botThink(h){
     botAbilities(h,near,nd,true);
     h.target=null;h.moveTo={x:relic.x,y:relic.y};return;
   }
+  if(nd>1000&&!h.retreat&&hpP>=.7&&botProbe(h))return; // 近くに見えている敵がいないとき
   if(h.retreat){
     botAbilities(h,near,nd,true);
+    // 逃げるときは、近くの草むらに入って姿を隠す（入ったら少しだけ息を潜める）
+    const hb=hpP<.45?hideBush(h,dir):-1,inB=bushAt(h.x,h.y);
+    if(hb>=0&&inB!==hb){h.target=null;h.moveTo={x:BUSHES[hb].x,y:BUSHES[hb].y};return}
+    if(inB>=0&&hpP<.45&&!(near&&nd<350)){if(!(h.hideUntil>S.gameT)&&!(h.hideDone>S.gameT))h.hideUntil=S.gameT+2.5;if(h.hideUntil>S.gameT){h.target=null;h.moveTo=null;return}h.hideDone=S.gameT+20}
     // 下がりきったあとは、届く敵だけ殴り返す
     if((h.x-home.x)*dir<=40&&near&&nd<=myR){h.target=near;h.moveTo=null}
     else{h.target=null;h.moveTo=home}
