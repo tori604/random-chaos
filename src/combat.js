@@ -46,9 +46,9 @@ export function computeStats(h,init){
 }
 // 前衛（騎士）・後衛（魔導士）・大砲（隊長）
 const MINION={
-  melee:{hp:600,dmg:14,range:80,as:.8,armor:10,r:17,xp:32},
-  caster:{hp:375,dmg:24,range:360,as:.7,armor:0,r:14,xp:26},
-  cannon:{hp:1125,dmg:45,range:400,as:.7,armor:15,r:23,xp:60},
+  melee:{hp:672,dmg:14,range:80,as:.8,armor:10,r:17,xp:32},
+  caster:{hp:420,dmg:24,range:360,as:.7,armor:0,r:14,xp:26},
+  cannon:{hp:1260,dmg:45,range:400,as:.7,armor:15,r:23,xp:60},
 };
 export function mkMinion(team,type,x,y){
   const sc=1+.08*S.gameT/60,m=MINION[type];
