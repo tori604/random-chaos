@@ -29,6 +29,13 @@ function safeRelic(h,range){
   }
   return best;
 }
+// 勝てそうか：生きている英雄の数と、体力の合計で、味方が敵を上回っている（強気のとき、ミニオンを待たずに攻める）
+export function pushScore(h){
+  let a=0,e=0,ha=0,he=0;
+  for(const u of S.HER){if(u.dead)continue;if(u.team===h.team){a++;ha+=u.hp}else{e++;he+=u.hp}}
+  if(!a)return -9;if(!e)return 9;
+  return (a-e)+(ha/he-1)*2;
+}
 function botThink(h){
   const dir=h.team?-1:1,hpP=h.hp/h.maxHp,myR=attackRange(h);
   let near=null,nd=1e9;for(const e of S.HER){if(e.dead||e.team===h.team)continue;const d=dist(h,e);if(d<nd){nd=d;near=e}}
@@ -53,12 +60,15 @@ function botThink(h){
   }
   // 塔の下で殴られていたら下がる
   const twHere=enemyTowerAt(h.team,h.x,h.y,rad(h));
-  if(twHere&&(twHere.target===h||!towerCovered(twHere))&&!(near&&near.hp/near.maxHp<.2)){h.target=null;h.moveTo={x:twHere.x-dir*(twHere.range+80),y:h.y};botAbilities(h,near,nd,true);return}
+  // 勝てそうで体力に余裕があるときは、ミニオンがいなくても塔の下で戦う。ただし、塔に狙われていて体力が半分を切ったら下がる
+  const aggro=pushScore(h)>=1&&hpP>=.55;
+  const dive=aggro&&!(twHere&&twHere.target===h&&hpP<.5);
+  if(twHere&&(twHere.target===h||!towerCovered(twHere))&&!dive&&!(near&&near.hp/near.maxHp<.2)){h.target=null;h.moveTo={x:twHere.x-dir*(twHere.range+80),y:h.y};botAbilities(h,near,nd,true);return}
   let tgt=null;
   if(near&&nd<760){
     const allyN=S.HER.filter(a=>a.team===h.team&&!a.dead&&dist(a,near)<800).length,enN=S.HER.filter(e=>e.team!==h.team&&!e.dead&&dist(e,near)<800).length;
     const tw=enemyTowerAt(h.team,near.x,near.y,40);
-    if((!tw||near.hp/near.maxHp<.2)&&(hpP>.4||near.hp/near.maxHp<hpP)&&allyN+1>=enN)tgt=near;
+    if((!tw||aggro||near.hp/near.maxHp<.2)&&(hpP>.4||near.hp/near.maxHp<hpP)&&allyN+1>=enN)tgt=near;
   }
   if(botAbilities(h,tgt||near,nd,false))return;
   if(tgt){
@@ -75,14 +85,18 @@ function botThink(h){
   let best=null,bd=myR+320;
   for(const u of S.units){
     if(u.dead||u.team===h.team||u.kind==='hero')continue;
-    if(isStruct(u)&&(isProtected(u)||!towerCovered(u)&&u.kind==='tower'))continue;
-    const tw=enemyTowerAt(h.team,u.x,u.y,0);if(tw&&!towerCovered(tw)&&u!==tw)continue;
+    if(isStruct(u)&&(isProtected(u)||!towerCovered(u)&&u.kind==='tower'&&!aggro))continue;
+    const tw=enemyTowerAt(h.team,u.x,u.y,0);if(tw&&!towerCovered(tw)&&u!==tw&&!aggro)continue;
     let d=dist(h,u)-rad(u);
     // とどめを刺せるミニオンを最優先（大砲は特に）
     if(u.kind==='minion'&&u.hp<AD(h)*100/(100+u.armor)*1.15)d-=u.type==='cannon'?600:400;
     if(d<bd){bd=d;best=u}
   }
   if(best){h.target=best;h.moveTo=null}
+  else if(aggro&&!front){ // 味方のミニオンがいなくても、勝てそうなら、敵のいちばん手前の塔へ向かう
+    const tw=S.units.filter(t=>t.kind==='tower'&&!t.dead&&t.team!==h.team&&!isProtected(t)).sort((a,b)=>(a.x-b.x)*dir)[0];
+    h.target=null;h.moveTo=tw?{x:tw.x-dir*(Math.min(myR,tw.range)-40),y:clamp(MIDY+h.laneOff,LT+40,LB-40)}:{x:anchorX,y:clamp(MIDY+h.laneOff,LT+40,LB-40)};
+  }
   else{h.target=null;h.moveTo={x:anchorX,y:clamp(MIDY+h.laneOff,LT+40,LB-40)}}
 }
 // サブスペルの使いどころ。移動した（そのまま次の判断を待つ）ときだけ true
