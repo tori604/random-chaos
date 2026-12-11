@@ -60,16 +60,16 @@ export const BATCH3=[
   cast(h,x,y){shot(h,x,y,{speed:700,dist:800,w:120,dmg:100+.9*SP(h),pierce:1,fear:1,color:'#ff3d6a',big:1})}}}},
 
 {id:'claus',name:'クラウス',title:'呪われた騎士',role:'ファイター',glyph:'呪',color:'#7a1f2b',dmgType:'phys',curve:[60,11],hpCost:true,
- ...st(830,131,0,0,65,3.5,.66,.03,36,4.8,32,2,340,165,1.5,0),r:24,ab:{
- Q:{name:'呪剣',cd:6,cost:.03,desc:'体力3%を消費。前方を斬り、80＋130%攻撃力。当たった敵1体につき 35＋40%攻撃力 回復。',ai:{type:'self',range:250},
+ ...st(880,140,0,0,65,3.5,.66,.03,36,4.8,32,2,340,165,1.5,0),r:24,ab:{
+ Q:{name:'呪剣',cd:6,cost:.03,desc:'体力3%を消費。前方を斬り、90＋140%攻撃力。当たった敵1体につき 40＋45%攻撃力 回復。',ai:{type:'self',range:250},
   cast(h,x,y){
-    const hit=sector(h,x,y,{len:250,ang:.75,dmg:80+1.3*SP(h),color:'#c0304a'});
-    if(hit.length)heal(h,hit.length*(35+.4*SP(h)));
+    const hit=sector(h,x,y,{len:250,ang:.75,dmg:90+1.4*SP(h),color:'#c0304a'});
+    if(hit.length)heal(h,hit.length*(40+.45*SP(h)));
   }},
  W:{name:'血の誓い',cd:12,cost:.05,desc:'体力5%を消費。5秒間、攻撃力 +30%。',ai:{type:'buff',range:500},
   cast(h){buffU(h,{ad:.3},5,'oath');ring(h.x,h.y,'#c0304a',70)}},
- E:{name:'鎖つかみ',cd:9,cost:.03,desc:'体力3%を消費。鎖を投げ、当たった敵に 65＋86%攻撃力 を与えて自分の前へ引き寄せる。',ai:{type:'shot',range:650,speed:1600},
-  cast(h,x,y){shot(h,x,y,{speed:1600,dist:650,w:32,dmg:65+.86*SP(h),pull:{gap:60,speed:1700},color:'#9aa3b8'})}},
+ E:{name:'鎖つかみ',cd:9,cost:.03,desc:'体力3%を消費。鎖を投げ、当たった敵に 75＋95%攻撃力 を与えて自分の前へ引き寄せる。',ai:{type:'shot',range:650,speed:1600},
+  cast(h,x,y){shot(h,x,y,{speed:1600,dist:650,w:32,dmg:75+.95*SP(h),pull:{gap:60,speed:1700},color:'#9aa3b8'})}},
  R:{name:'呪縛の決闘',cd:70,cost:.05,desc:'体力5%を消費。敵英雄1人を選び、自分とその敵の周りに4秒間の檻を作る（2人とも出られない。外からは入れる）。',ai:{type:'shot',range:700,speed:5000,ult:1},
   cast(h,x,y){
     const t=pickEnemy(h,x,y,700,{heroOnly:true,aim:320});

@@ -6,26 +6,26 @@ import { SP, clampRange, later, dist, S, shieldU, buffU, heal, burst, ring, shot
 export const BATCH2=[
 {id:'rindou',name:'リンドウ',title:'花守りの剣士',role:'ファイター',glyph:'花',color:'#ff7aa8',dmgType:'phys',curve:[60,10],
  ...st(721,114,0,0,66,3.5,.67,.03,35,4.8,32,2,340,160,1.9,0),r:23,ab:{
- Q:{name:'花吹雪',cd:6,cost:0,desc:'前方の扇形を斬り、62＋90%攻撃力。当たった敵に「花の刻印」を付ける（6秒）。',ai:{type:'self',range:280},
-  cast(h,x,y){sector(h,x,y,{len:280,ang:.7,dmg:62+.9*SP(h),mark:{key:'flower',t:6},color:'#ff9ec7'})}},
+ Q:{name:'花吹雪',cd:6,cost:0,desc:'前方の扇形を斬り、68＋95%攻撃力。当たった敵に「花の刻印」を付ける（6秒）。',ai:{type:'self',range:280},
+  cast(h,x,y){sector(h,x,y,{len:280,ang:.7,dmg:68+.95*SP(h),mark:{key:'flower',t:6},color:'#ff9ec7'})}},
  W:{name:'根張り',cd:12,cost:0,desc:'2秒間、受けるダメージを30%減らす。終わると周りの敵を0.75秒拘束。',ai:{type:'selfDef'},
   cast(h){
     buffU(h,{dr:.3},2,'root');ring(h.x,h.y,'#9fe0a0',70);
     later(2,()=>{if(!h.dead)aoe(h,h.x,h.y,{r:260,delay:0,root:.75,color:'#9fe0a0'})});
   }},
- E:{name:'一輪挿し',cd:9,cost:0,desc:'刻印の付いた敵へ跳び、刻印を起爆して 78＋100%攻撃力。',ai:{type:'mark',key:'flower',range:700},
+ E:{name:'一輪挿し',cd:9,cost:0,desc:'刻印の付いた敵へ跳び、刻印を起爆して 85＋105%攻撃力。',ai:{type:'mark',key:'flower',range:700},
   cast(h,x,y){
     const list=marksOf(h,'flower',700).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
     const t=list[0];
     if(!t)return false;
-    const d=78+1.0*SP(h);
+    const d=85+1.05*SP(h);
     dash(h,t.x,t.y,{speed:1700,follow:t,onEnd:(u,tg)=>{if(tg&&!tg.dead&&detonate(tg,'flower'))dealDamage(u,tg,d,'skill')}});
   }},
- R:{name:'満開',cd:70,cost:0,desc:'周りの刻印をすべて起爆し、1つにつき 67＋67%攻撃力。起爆した数に応じて 70＋50%攻撃力 ずつ回復。',ai:{type:'self',range:600,ult:1},
+ R:{name:'満開',cd:70,cost:0,desc:'周りの刻印をすべて起爆し、1つにつき 72＋72%攻撃力。起爆した数に応じて 70＋50%攻撃力 ずつ回復。',ai:{type:'self',range:600,ult:1},
   cast(h){
     const list=marksOf(h,'flower',600);
     if(!list.length)return false;
-    const d=67+.67*SP(h);let n=0;
+    const d=72+.72*SP(h);let n=0;
     for(const t of list)if(detonate(t,'flower')){n++;dealDamage(h,t,d,'skill')}
     heal(h,n*(70+.5*SP(h)));ring(h.x,h.y,'#ff9ec7',600);
   }}}},

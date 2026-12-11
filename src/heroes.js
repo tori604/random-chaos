@@ -39,10 +39,10 @@ const BASE=[
  R:{name:'夜宴',cd:50,cost:100,desc:'6秒間攻撃力+40%・移動速度+20%。Q・Wが即座に回復。',ai:{type:'buff',range:600},cast(h){buffU(h,{ad:.4,ms:.2},6);h.cds.Q=0;h.cds.W=0;ring(h.x,h.y,'#7a5cff',90)}}}},
 {id:'mikoto',name:'ミコト',title:'癒しの巫女',role:'サポート',glyph:'巫',color:'#ff9ec7',dmgType:'magic',ap:50,apg:10,
  hp:499,hpg:86,mp:420,mpg:30,ad:52,adg:3,as:0.63,asg:0.02,armor:22,armorg:4.5,mr:30,mrg:1.3,ms:332,range:323,hpr:1.1,mpr:2,r:21,proj:'#ffd1e6',ab:{
- Q:{name:'縛鎖符',cd:10,cost:60,desc:'御札を放ち、最初の敵に 44+52%魔力と1.4秒拘束。',ai:{type:'shot',range:880,speed:1150},cast(h,x,y){shot(h,x,y,{speed:1150,dist:900,w:34,dmg:44+.52*SP(h),root:1.4,color:'#ffd1e6'})}},
- W:{name:'癒しの泉',cd:10,cost:80,desc:'周囲の味方英雄と自分を 45+55%魔力回復。',ai:{type:'heal',range:380},cast(h){aoe(h,h.x,h.y,{r:380,delay:0,allyHeal:45+.55*SP(h),color:'#9effc4'})}},
+ Q:{name:'縛鎖符',cd:10,cost:60,desc:'御札を放ち、最初の敵に 40+48%魔力と1.4秒拘束。',ai:{type:'shot',range:880,speed:1150},cast(h,x,y){shot(h,x,y,{speed:1150,dist:900,w:34,dmg:40+.48*SP(h),root:1.4,color:'#ffd1e6'})}},
+ W:{name:'癒しの泉',cd:10,cost:80,desc:'周囲の味方英雄と自分を 40+50%魔力回復。',ai:{type:'heal',range:380},cast(h){aoe(h,h.x,h.y,{r:380,delay:0,allyHeal:40+.5*SP(h),color:'#9effc4'})}},
  E:{name:'追い風',cd:14,cost:60,desc:'周囲の味方英雄の移動速度+30%（2.5秒）。',ai:{type:'allyBuff'},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<420)buffU(u,{ms:.3},2.5);ring(h.x,h.y,'#bff7ff',420)}},
- R:{name:'神楽',cd:75,cost:100,desc:'近くの味方英雄全員を 140+100%魔力回復し、100+80%魔力のシールド。',ai:{type:'heal',range:1000,ult:1},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<1000){heal(u,140+SP(h),h);shieldU(u,100+.8*SP(h),3,h);burst(u.x,u.y,'#ffe6f2',16)}ring(h.x,h.y,'#ffc4de',1000)}}}},
+ R:{name:'神楽',cd:75,cost:100,desc:'近くの味方英雄全員を 130+90%魔力回復し、90+75%魔力のシールド。',ai:{type:'heal',range:1000,ult:1},cast(h){for(const u of S.HER)if(u.team===h.team&&!u.dead&&dist(u,h)<1000){heal(u,130+.9*SP(h),h);shieldU(u,90+.75*SP(h),3,h);burst(u.x,u.y,'#ffe6f2',16)}ring(h.x,h.y,'#ffc4de',1000)}}}},
 {id:'borg',name:'ボルグ',title:'雪原の狂戦士',role:'ファイター',glyph:'斧',color:'#e07a5f',dmgType:'phys',curve:[60,10],
  hp:690,hpg:108,mp:0,mpg:0,ad:66,adg:3.5,as:0.67,asg:0.03,armor:35,armorg:4.8,mr:32,mrg:2,ms:340,range:150,hpr:1.9,mpr:0,r:25,ab:{
  Q:{name:'回転斬り',cd:6,cost:0,desc:'斧を振り回し周囲に 70+100%攻撃力。',ai:{type:'self',range:230},cast(h){aoe(h,h.x,h.y,{r:230,delay:0,dmg:70+1.0*SP(h),color:'#ff9f80'})}},
