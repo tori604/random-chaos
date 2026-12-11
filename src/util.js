@@ -1,6 +1,17 @@
 import { W, dist, S, DIFF, TUNE } from './state.js';
 
 /* ---------- ユーティリティ ---------- */
+// 左クリックで攻撃する相手：カーソルにいちばん近い敵。敵英雄を優先し、近くに英雄がいなければミニオンや塔。いなければ null
+export const CLICK_RADIUS=380;
+export function clickTarget(team,x,y){
+  let hero=null,other=null,hd=CLICK_RADIUS,od=CLICK_RADIUS;
+  for(const u of S.units){
+    if(u.dead||u.team===team||(isStruct(u)&&isProtected(u)))continue;
+    const d=Math.hypot(u.x-x,u.y-y)-rad(u);
+    if(u.kind==='hero'){if(d<hd){hd=d;hero=u}}else if(d<od){od=d;other=u}
+  }
+  return hero||other;
+}
 // いまの塔の軽減率（攻める側のミニオンがいないとき）。20分以降は弱まる
 export const guardRate=()=>S.gameT>=TUNE.lateMin*60?TUNE.towerGuardLate:TUNE.towerGuard;
 export const rad=u=>u.r*(1+bsum(u,'size'));

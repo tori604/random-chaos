@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { S, mouse } from '../state.js';
 import { SET } from '../settings.js';
 import { aimOf } from '../aim.js';
-import { attackRange, clampRange, rad } from '../util.js';
+import { attackRange, clampRange, rad, clickTarget } from '../util.js';
 import { marksOf } from '../mech.js';
 import { GEO, flat, mesh, Pool } from './geo.js';
 
@@ -44,6 +44,9 @@ export function buildAimFx(scene){
         const r=attackRange(me)+rad(me),on=S.amode||S.hover?.k==='attack';
         ring(me.x,me.y,r,'#ffffff',on?.85:.28);disc(me.x,me.y,r,'#ffffff',on?.07:.03);
       }
+      // 狙っている相手に赤い輪郭：射程が見えているとき（Aのあと・常時表示）は、左クリックで攻撃される相手、そうでなければ右クリックで攻撃される（カーソルの下の）敵
+      const foe=(S.amode||SET.rangeAlways)?clickTarget(me.team,mouse.wx,mouse.wy):mouse.hover;
+      if(foe&&!foe.dead&&foe.team!==me.team){const r=rad(foe),pulse=.75+.25*Math.sin(S.gameT*8);ring(foe.x,foe.y,r+6,'#ff3b3b',.95);ring(foe.x,foe.y,r+12,'#ff3b3b',.45*pulse);disc(foe.x,foe.y,r+6,'#ff3b3b',.18)}
       const key=S.aim,s=key&&aimOf(me,key);
       if(s){
         const mx=mouse.wx,my=mouse.wy,a=Math.atan2(my-me.y,mx-me.x)||0;

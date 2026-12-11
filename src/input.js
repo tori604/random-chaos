@@ -1,7 +1,7 @@
 import { cv } from './render/canvas.js';
 import { updateMouse } from './render/scene.js';
 import { dist, S, mouse } from './state.js';
-import { rad, attackRange, isStruct, isProtected, nearestEnemy } from './util.js';
+import { rad, attackRange, isStruct, isProtected, nearestEnemy, clickTarget } from './util.js';
 import { act, castAbility } from './combat.js';
 import { aimOf, ready } from './aim.js';
 import { SET, saveSettings } from './settings.js';
@@ -26,9 +26,11 @@ function clickOrder(){
   if(t){S.player.target=t;S.player.autoAcq=false;S.player.moveTo=null;S.player.order='attack';clickFx(t.x,t.y,'#ff5a5a')}
   else{S.player.target=null;S.player.moveTo={x:mouse.wx,y:mouse.wy};S.player.order='move';clickFx(mouse.wx,mouse.wy,'#7dffb0')}
 }
+// 射程が見えているとき（Aを押したあと、または射程の常時表示がオン）の左クリック：カーソルにいちばん近い敵を攻撃。敵英雄を優先し、近くに敵がいなければその地点へ攻撃移動
+export const rangeShown=()=>S.amode||SET.rangeAlways;
 function attackMove(){
   if(!canOrder())return;
-  let b=null,bd=380;for(const u of S.units){if(u.dead||u.team===S.player.team||(isStruct(u)&&isProtected(u)))continue;const d=Math.hypot(u.x-mouse.wx,u.y-mouse.wy);if(d<bd){bd=d;b=u}}
+  const b=clickTarget(S.player.team,mouse.wx,mouse.wy);
   if(b){S.player.target=b;S.player.autoAcq=false;S.player.moveTo=null;S.player.order='attack';clickFx(b.x,b.y,'#ff5a5a')}else{S.player.target=null;S.player.moveTo={x:mouse.wx,y:mouse.wy};S.player.order='amove';clickFx(mouse.wx,mouse.wy,'#ffb37d')}
 }
 // スキル・サブスペル・アイテムの発動（key は 'Q'〜'R'・'D'・'F'・'I0'〜'I5'）
@@ -58,7 +60,7 @@ cv.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(S.run
   e.preventDefault();
   // 右クリックで移動・攻撃。左クリックは、攻撃移動（A）の地点指定だけに使う
   if(e.button===2){S.amode=false;if(S.aim){S.aim=null;return}mouse.down=true;clickOrder()}
-  else if(e.button===0&&S.amode){S.amode=false;attackMove()}});
+  else if(e.button===0&&rangeShown()){S.amode=false;attackMove()}});
 addEventListener('mouseup',e=>{if(e.button===2)mouse.down=false});
 addEventListener('keydown',e=>{
   if(!S.running)return;

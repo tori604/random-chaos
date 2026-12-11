@@ -1,8 +1,8 @@
 import { SET, saveSettings } from './settings.js';
 import { AIM, SPELL_AIM } from './aim.js';
 import { ctx, CW, CH } from './render/canvas.js';
-import { S, TUNE } from './state.js';
-import { update, dealDamage } from './combat.js';
+import { S, TUNE, mouse } from './state.js';
+import { update, dealDamage ,mkMinion} from './combat.js';
 import { SP } from './util.js';
 import { AUGS, applyAug, rollAugs } from './augments.js';
 import * as combat from './combat.js';
@@ -26,4 +26,4 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   try{if(S.running&&!S.paused&&!S.augOpen&&!S.over)update(dt);if(S.running){draw();refreshShop()}else{ctx.fillStyle='#070b18';ctx.fillRect(0,0,CW,CH)}}catch(err){console.error(err)}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.__game={BUILDS,ITEMS,store,TUNE,SET,saveSettings,AIM,SPELL_AIM,economy,AUGS,applyAug,rollAugs,glInfo,get units(){return S.units},get HER(){return S.HER},update,startGame,endGame,get player(){return S.player},chooseAug,project,SPELLS,randomizePick,dealDamage,combat,mech,HEROES,spOf:SP,S,TUNE,store,ITEMS,useItem,get state(){return{gameT:S.gameT,score:S.score,over:S.over,augOpen:S.augOpen}}};
+window.__game={mouse,mkMinion,BUILDS,ITEMS,store,TUNE,SET,saveSettings,AIM,SPELL_AIM,economy,AUGS,applyAug,rollAugs,glInfo,get units(){return S.units},get HER(){return S.HER},update,startGame,endGame,get player(){return S.player},chooseAug,project,SPELLS,randomizePick,dealDamage,combat,mech,HEROES,spOf:SP,S,TUNE,store,ITEMS,useItem,get state(){return{gameT:S.gameT,score:S.score,over:S.over,augOpen:S.augOpen}}};

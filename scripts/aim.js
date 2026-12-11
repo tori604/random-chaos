@@ -120,6 +120,48 @@ await page.keyboard.press('Escape');
 await page.evaluate(() => { __game.SET.castMode = 'preview'; __game.SET.rangeAlways = false; __game.saveSettings() });
 console.log('一時停止画面の設定：確認');
 
+// 通常攻撃のクリック操作（右クリックで追い続ける／射程が見えているときの左クリック）
+await page.evaluate(() => { const g = __game; g.randomizePick(); g.startGame(); g.chooseAug(0); g.SET.rangeAlways = false; for (const h of g.HER) { h.aiT = 1e9; if (h.team !== g.player.team) h.stunT = 1e9 } for (const u of g.units) if (u.kind === 'minion') u.dead = true; g.S.nextWave = 1e9 });
+await page.mouse.move(640, 260); await page.waitForTimeout(100);
+const place = async fn => page.evaluate(fn);
+const foes = () => page.evaluate(() => __game.HER.filter(h => h.team !== __game.player.team).map(h => h.def.id));
+// 配置：英雄2体と、より近いミニオン1体を、カーソルの地面の点のまわりに置く
+const setup = () => page.evaluate(() => {
+  const g = __game, m = g.mouse, p = g.player, es = g.HER.filter(h => h.team !== p.team);
+  p.target = null; p.moveTo = null; p.order = null; p.stunT = 0;
+  es[0].x = m.wx + 120; es[0].y = m.wy; es[1].x = m.wx - 300; es[1].y = m.wy;
+  const mn = g.mkMinion(1 - p.team, 'melee', m.wx + 20, m.wy); mn.hp = mn.maxHp = 1e6; g.S.units.push(mn);
+  es[2].x = 4000; es[3].x = 4100; es[4].x = 4200;
+  return { hero: es[0].def.id, hero2: es[1].def.id };
+});
+const clickAt = async (btn) => { await page.mouse.move(641, 260); await page.mouse.click(640, 260, { button: btn }); await page.waitForTimeout(80) };
+let ids = await setup(); await clickAt('left');
+let r = await page.evaluate(() => ({ t: __game.player.autoAcq === false ? __game.player.target?.kind : null, id: __game.player.target?.def?.id, mv: !!__game.player.moveTo }));
+if (r.t) bad('左クリック', '射程が見えていない（Aなし・常時表示オフ）のとき、左クリックで攻撃の指示が出た'); 
+await page.evaluate(() => { __game.SET.rangeAlways = true }); ids = await setup(); await clickAt('left');
+r = await page.evaluate(() => ({ t: __game.player.target?.kind, id: __game.player.target?.def?.id }));
+if (r.t !== 'hero' || r.id !== ids.hero) bad('左クリック', `射程の常時表示オンで、カーソルにいちばん近い敵英雄を狙うはずが ${r.t}/${r.id}（近いミニオンより英雄を優先する）`);
+await page.evaluate(() => { const g = __game; for (const h of g.HER) if (h.team !== g.player.team) h.x = 4000; for (const u of g.units) if (u.kind === 'minion') u.dead = true });
+await page.evaluate(() => { __game.player.target = null; __game.player.moveTo = null }); await clickAt('left');
+r = await page.evaluate(() => ({ t: !!__game.player.target, mv: !!__game.player.moveTo, o: __game.player.order }));
+if (r.t || !r.mv) bad('左クリック', '近くに敵がいないとき、その地点へ攻撃移動するはずが、移動の指示が出ていない');
+// ミニオンだけが近くにいるときは、ミニオンを狙う
+await page.evaluate(() => { const g = __game, m = g.mouse, mn = g.mkMinion(1 - g.player.team, 'melee', m.wx + 50, m.wy); mn.hp = mn.maxHp = 1e6; g.S.units.push(mn) });
+await clickAt('left');
+r = await page.evaluate(() => ({ t: __game.player.target?.kind }));
+if (r.t !== 'minion') bad('左クリック', '近くに英雄がいないとき、ミニオンを狙うはずが ' + r.t);
+// 右クリック：敵のうえで1回押すと、その敵を攻撃し続ける
+await page.evaluate(() => { __game.SET.rangeAlways = false; for (const u of __game.units) if (u.kind === 'minion') u.dead = true });
+ids = await setup();
+await page.evaluate(() => { const g = __game, m = g.mouse; for (const u of g.units) if (u.kind === 'minion') u.dead = true; const e = g.HER.find(h => h.team !== g.player.team); e.x = m.wx; e.y = m.wy; e.maxHp = e.hp = 1e7; e.armor = 1e4 });
+await page.mouse.move(640, 260); await page.waitForTimeout(100); await page.mouse.move(641, 260); await page.waitForTimeout(100);
+const hov = await page.evaluate(() => __game.mouse.hover?.kind);
+await page.mouse.click(641, 260, { button: 'right' }); await page.waitForTimeout(60);
+await page.evaluate(() => { for (let i = 0; i < 360; i++) __game.update(1 / 60) });
+r = await page.evaluate(() => ({ t: __game.player.target?.kind, o: __game.player.order, dead: __game.player.target?.dead }));
+if (hov !== 'hero' || r.t !== 'hero' || r.o !== 'attack') bad('右クリック', `敵にカーソルを合わせて右クリックすると、攻撃し続けるはずが hover=${hov} target=${r.t} order=${r.o}`);
+console.log('クリック操作：確認');
+
 // 実際に描かれること（画面を撮って、狙いの色が出ているかを数える代わりに、3Dの部品が増えることを確かめる）
 const draw = await page.evaluate(async () => {
   const g = __game, S = g.S, C = g.combat;
