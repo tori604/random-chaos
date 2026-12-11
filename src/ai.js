@@ -78,6 +78,28 @@ function hideBush(h,dir){
   BUSHES.forEach((b,i)=>{const d=dist(h,b);if(d<bd&&(b.x-h.x)*dir<=120&&!enemyTowerAt(h.team,b.x,b.y,0)&&!S.HER.some(e=>e.team!==h.team&&!e.dead&&canSee(h.team,e)&&bushAt(e.x,e.y)===i)){bd=d;best=i}});
   return best;
 }
+// アサシンの待ち伏せ：敵英雄が近づいてきそうな草むら（敵に近く、自分から500以内、塔の射程の外）に入って待ち、近づいたら飛び出して仕掛ける。ほかのクラスは使わない
+function botAmbush(h,near,nd,hpP){
+  const A=h.ambush,inB=bushAt(h.x,h.y);
+  if(A){
+    if(h.retreat||hpP<.55||S.gameT>A.until){h.ambush=null;h.ambushCd=S.gameT+12;return false}
+    if(inB===A.b){
+      if(near&&nd<520&&!enemyTowerAt(h.team,near.x,near.y,0)){h.ambush=null;h.ambushCd=S.gameT+10;h.target=near;h.moveTo=null;botAbilities(h,near,nd,false);return true} // 飛び出す
+      h.target=null;h.moveTo=null;return true; // 息を潜める
+    }
+    h.target=null;h.moveTo={x:BUSHES[A.b].x,y:BUSHES[A.b].y};return true;
+  }
+  if(h.retreat||hpP<.7||(h.ambushCd||0)>S.gameT||!near||nd<650||nd>1700)return false;
+  let bi=-1,bd=1e9;
+  BUSHES.forEach((b,i)=>{
+    if(dist(h,b)>500||enemyTowerAt(h.team,b.x,b.y,0))return;
+    if(S.HER.some(e=>e.team!==h.team&&!e.dead&&canSee(h.team,e)&&bushAt(e.x,e.y)===i))return; // 敵がもう入っている草むらは使わない
+    const d=Math.hypot(b.x-near.x,b.y-near.y);if(d<nd&&d<bd){bd=d;bi=i}
+  });
+  if(bi<0)return false;
+  h.ambush={b:bi,until:S.gameT+8};
+  return botAmbush(h,near,nd,hpP);
+}
 function botThink(h){
   suspects(h.team); // 見えている敵の位置を覚える
   botThink0(h);
@@ -100,6 +122,7 @@ function botThink0(h){
     h.target=null;h.moveTo={x:relic.x,y:relic.y};return;
   }
   if(nd>1000&&!h.retreat&&hpP>=.7&&botProbe(h))return; // 近くに見えている敵がいないとき
+  if(h.def.role==='アサシン'&&botAmbush(h,near,nd,hpP))return;
   if(h.retreat){
     botAbilities(h,near,nd,true);
     // 逃げるときは、近くの草むらに入って姿を隠す（入ったら少しだけ息を潜める）
