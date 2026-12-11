@@ -6,7 +6,7 @@ export const DIFF=[{think:.32,acc:.45,dmg:.8},{think:.18,acc:.75,dmg:1},{think:.
 // 試合の長さを決める数値（調整はここで行う）
 export const TUNE={
   towerRange:420, // 英雄の通常攻撃の射程は、これを超えない
-  towerHp:8000,towerArmor:60,coreHp:10000,coreArmor:40,
+  towerHp:9200,towerArmor:60,coreHp:11500,coreArmor:40,
   lateMin:20,towerGuardLate:.33, // 20分以降は、塔の軽減を弱める
   minionHpLate:.2, // 20分以降は、ミニオンの体力が、1分ごとに生まれた時点の体力の+20%ずつ余分に伸びる（30分で3倍）
   stayHp:.45, // 味方のミニオンがいなくても、体力がこの割合以上なら、ボットは前線に残る（下がるのは体力が少ないときと塔に狙われているときだけ）
