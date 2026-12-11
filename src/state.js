@@ -9,6 +9,7 @@ export const TUNE={
   towerHp:8000,towerArmor:60,coreHp:10000,coreArmor:40,
   lateMin:20,towerGuardLate:.33, // 20分以降は、塔の軽減を弱める
   minionHpLate:.2, // 20分以降は、ミニオンの体力が、1分ごとに生まれた時点の体力の+20%ずつ余分に伸びる（30分で3倍）
+  stayHp:.45, // 味方のミニオンがいなくても、体力がこの割合以上なら、ボットは前線に残る（下がるのは体力が少ないときと塔に狙われているときだけ）
   aggroScore:1.5,aggroHp:.6, // ボットが、ミニオンを待たずに攻める条件（味方が敵を上回る度合い pushScore と、自分の体力の割合）
   towerGuard:.66, // 攻める側のミニオンが射程内にいないとき、英雄がタワーに与えるダメージの軽減率
   towerDmg:200,towerDmgPerMin:16,

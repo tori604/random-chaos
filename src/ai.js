@@ -1,4 +1,4 @@
-import { LT, LB, MIDY, rnd, clamp, dist, S, DIFF, TUNE } from './state.js';
+import { W, LT, LB, MIDY, rnd, clamp, dist, S, DIFF, TUNE } from './state.js';
 import { rad, AD, hasMana, attackRange, isStruct, towerCovered, fountainX, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
 import { spellKey, IGNITE } from './spells.js';
@@ -80,6 +80,13 @@ function botThink(h){
   let front=null;for(const m of S.units)if(m.kind==='minion'&&!m.dead&&m.team===h.team&&(!front||(m.x-front.x)*dir>0))front=m;
   let anchorX;
   if(front)anchorX=front.x-dir*(myR>300?230:110);
+  else if(hpP>=TUNE.stayHp){
+    // 味方のミニオンがいなくても、体力に余裕があるうちは前線（敵のミニオンや敵英雄の近く）に残る。敵の塔の射程には入らない
+    let fo=null,fd=1e9;
+    for(const u of S.units){if(u.dead||u.team===h.team||!(u.kind==='minion'||u.kind==='hero'))continue;const d=dist(h,u);if(d<fd){fd=d;fo=u}}
+    const px=fo?fo.x-dir*Math.min(myR*.8,400):W/2;
+    anchorX=enemyTowerAt(h.team,px,MIDY,60)?h.x-dir*60:px;
+  }
   else{const tws=S.units.filter(t=>t.kind==='tower'&&!t.dead&&t.team===h.team).sort((a,b)=>(b.x-a.x)*dir);anchorX=tws.length?tws[0].x-dir*40:fountainX(h.team)+dir*500}
   if(hpP<.35)anchorX-=dir*150; // 体力が少ないときは後ろ寄りに立つ
   let best=null,bd=myR+320;
