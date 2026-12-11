@@ -1,7 +1,7 @@
 // 英雄・ミニオン・タワー・コアの3Dモデル
 import * as THREE from 'three';
 import { TCOL, S, dist } from '../state.js';
-import { rad, isStruct, isProtected } from '../util.js';
+import { rad, isStruct, isProtected, canSee } from '../util.js';
 import { GEO, mat, flat, mesh } from './geo.js';
 
 const HERO_BASE=22; // 英雄モデルはこの半径を基準に作り、実際の半径に合わせて拡大する
@@ -75,7 +75,14 @@ function makeHero(u){
   root.add(fx.burn);body.add(fx.ghost);
   for(let i=0;i<3;i++)fx.orbit.push(mesh(GEO.octa,mat('#fff4b0',.9),11,11,11,0,30,0,root));
 
-  return {root,update(u){
+  // 草むらの中の自分・味方は半透明にする（材質は、必要になったときに英雄ごとに複製する）
+  let ghostOn=false,own=null;
+  const ghost=on=>{
+    if(on===ghostOn)return;ghostOn=on;
+    if(!own){own=[];model.traverse(o=>{if(o.isMesh&&o.material){const orig=o.material;o.material=orig.clone();o.material.transparent=true;o.userData.own=true;own.push([o.material,orig.opacity??1])}})}
+    for(const [m,op] of own){m.opacity=on?.38*op:op;m.depthWrite=!on}
+  };
+  return {root,ghost,update(u){
     root.visible=!u.dead;
     if(u.dead)return;
     const r=rad(u),s=r/HERO_BASE;
@@ -193,11 +200,17 @@ export function buildUnits(scene){
         views.set(u.id,v);scene.add(v.root);
       }
       v.update(u);
+      // 見えない敵は描かない。自分や味方が草むらの中にいるときは、半透明にする
+      const me=S.player;
+      if(me&&!isStruct(u)){
+        if(!canSee(me.team,u))v.root.visible=false;
+        if(v.ghost)v.ghost(u.team===me.team&&u.bush>=0&&!u.dead);
+      }
     }
     for(const [id,v] of views)if(!seen.has(id)){
       scene.remove(v.root);
       // 形は共有。個別に作った半透明の材質だけ解放する
-      v.root.traverse(o=>{if(o.material?.isMeshBasicMaterial)o.material.dispose()});
+      v.root.traverse(o=>{if(o.material?.isMeshBasicMaterial||o.userData.own)o.material.dispose()});
       views.delete(id);
     }
   };

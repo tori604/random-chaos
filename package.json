@@ -13,7 +13,8 @@
     "test:augments": "vite build && node scripts/augments.js",
     "test:aim": "vite build && node scripts/aim.js",
     "test:tower": "vite build && node scripts/tower.js",
-    "test:items": "vite build && node scripts/items.js"
+    "test:items": "vite build && node scripts/items.js",
+    "test:vision": "vite build && node scripts/vision.js"
   },
   "dependencies": {
     "three": "^0.187.0"

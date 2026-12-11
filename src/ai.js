@@ -1,3 +1,4 @@
+import { canSee } from './vision.js';
 import { W, LT, LB, MIDY, rnd, clamp, dist, S, DIFF, TUNE } from './state.js';
 import { rad, AD, hasMana, attackRange, isStruct, towerCovered, fountainX, isProtected, nearestEnemy } from './util.js';
 import { act, castAbility } from './combat.js';
@@ -25,7 +26,7 @@ function safeRelic(h,range){
   for(const r of S.relics){
     if(r.t>S.gameT)continue;
     const d=dist(h,r);
-    if(d<bd&&!enemyTowerAt(h.team,r.x,r.y,0)&&!S.HER.some(e=>e.team!==h.team&&!e.dead&&dist(e,r)<300)){bd=d;best=r}
+    if(d<bd&&!enemyTowerAt(h.team,r.x,r.y,0)&&!S.HER.some(e=>e.team!==h.team&&!e.dead&&canSee(h.team,e)&&dist(e,r)<300)){bd=d;best=r}
   }
   return best;
 }
@@ -38,7 +39,7 @@ export function pushScore(h){
 }
 function botThink(h){
   const dir=h.team?-1:1,hpP=h.hp/h.maxHp,myR=attackRange(h);
-  let near=null,nd=1e9;for(const e of S.HER){if(e.dead||e.team===h.team)continue;const d=dist(h,e);if(d<nd){nd=d;near=e}}
+  let near=null,nd=1e9;for(const e of S.HER){if(e.dead||e.team===h.team||!canSee(h.team,e))continue;const d=dist(h,e);if(d<nd){nd=d;near=e}} // 見えない敵の位置は分からない
   const threat=nd<900,home=guardSpot(h);
   const relic=hpP<.5?safeRelic(h,hpP<.25||h.retreat?800:450):null;
   if(hpP>.45){h.retreat=false;h.rested=false}
@@ -66,7 +67,7 @@ function botThink(h){
   if(twHere&&(twHere.target===h||!towerCovered(twHere))&&!dive&&!(near&&near.hp/near.maxHp<.2)){h.target=null;h.moveTo={x:twHere.x-dir*(twHere.range+80),y:h.y};botAbilities(h,near,nd,true);return}
   let tgt=null;
   if(near&&nd<760){
-    const allyN=S.HER.filter(a=>a.team===h.team&&!a.dead&&dist(a,near)<800).length,enN=S.HER.filter(e=>e.team!==h.team&&!e.dead&&dist(e,near)<800).length;
+    const allyN=S.HER.filter(a=>a.team===h.team&&!a.dead&&dist(a,near)<800).length,enN=S.HER.filter(e=>e.team!==h.team&&!e.dead&&canSee(h.team,e)&&dist(e,near)<800).length;
     const tw=enemyTowerAt(h.team,near.x,near.y,40);
     if((!tw||aggro||near.hp/near.maxHp<.2)&&(hpP>.4||near.hp/near.maxHp<hpP)&&allyN+1>=enN)tgt=near;
   }
@@ -83,7 +84,7 @@ function botThink(h){
   else if(hpP>=TUNE.stayHp){
     // 味方のミニオンがいなくても、体力に余裕があるうちは前線（敵のミニオンや敵英雄の近く）に残る。敵の塔の射程には入らない
     let fo=null,fd=1e9;
-    for(const u of S.units){if(u.dead||u.team===h.team||!(u.kind==='minion'||u.kind==='hero'))continue;const d=dist(h,u);if(d<fd){fd=d;fo=u}}
+    for(const u of S.units){if(u.dead||u.team===h.team||!canSee(h.team,u)||!(u.kind==='minion'||u.kind==='hero'))continue;const d=dist(h,u);if(d<fd){fd=d;fo=u}}
     const px=fo?fo.x-dir*Math.min(myR*.8,400):W/2;
     anchorX=enemyTowerAt(h.team,px,MIDY,60)?h.x-dir*60:px;
   }
@@ -91,7 +92,7 @@ function botThink(h){
   if(hpP<.35)anchorX-=dir*150; // 体力が少ないときは後ろ寄りに立つ
   let best=null,bd=myR+320;
   for(const u of S.units){
-    if(u.dead||u.team===h.team||u.kind==='hero')continue;
+    if(u.dead||u.team===h.team||u.kind==='hero'||!canSee(h.team,u))continue;
     if(isStruct(u)&&(isProtected(u)||!towerCovered(u)&&u.kind==='tower'&&!aggro))continue;
     const tw=enemyTowerAt(h.team,u.x,u.y,0);if(tw&&!towerCovered(tw)&&u!==tw&&!aggro)continue;
     let d=dist(h,u)-rad(u);
@@ -144,7 +145,7 @@ function botSpells(h,e,nd){
   return false;
 }
 // 射程内にいる敵英雄の数（ミニオンは数えない）
-const heroesNear=(h,r)=>S.HER.filter(e=>e.team!==h.team&&!e.dead&&dist(e,h)<r+rad(e));
+const heroesNear=(h,r)=>S.HER.filter(e=>e.team!==h.team&&!e.dead&&canSee(h.team,e)&&dist(e,h)<r+rad(e));
 function botAbilities(h,t,nd,defensive){
   const hpP=h.hp/h.maxHp;
   const saveMana=hasMana(h)&&h.mp<h.maxMp*.3; // 残り3割を切ったら、ミニオンにはスキルを使わない

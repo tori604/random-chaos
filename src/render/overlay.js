@@ -1,5 +1,6 @@
 // 3Dの上に重ねる2D表示：体力バー、名前、ダメージ数字、降る雪
 import { TCOL, S, cam, flakes, TUNE } from '../state.js';
+import { canSee } from '../vision.js';
 import { guardRate, isStruct, isProtected, towerCovered } from '../util.js';
 import { ctx, CW, CH } from './canvas.js';
 import { project, unitHeight } from './scene.js';
@@ -31,12 +32,21 @@ function woundIcon(x,y){
   ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,5);ctx.lineTo(6,-6);ctx.stroke();
   ctx.restore();
 }
+// スキルが当たって見えている敵に出す、目の印
+function eyeIcon(x,y){
+  ctx.save();ctx.translate(x,y);
+  ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fillStyle='#10162a';ctx.fill();ctx.strokeStyle='#ffe066';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-7,0);ctx.quadraticCurveTo(0,-7,7,0);ctx.quadraticCurveTo(0,7,-7,0);ctx.fillStyle='#fff';ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,2.6,0,7);ctx.fillStyle='#ff5a5a';ctx.fill();
+  ctx.restore();
+}
 export function drawOverlay(){
   const me=S.player,k=Math.max(.75,Math.min(1.25,cam.sc));
   ctx.textAlign='center';ctx.textBaseline='middle';
   // 手前のユニットほど後に描く
   const order=S.units.filter(u=>!u.dead).sort((a,b)=>a.y-b.y);
   for(const u of order){
+    if(me&&!canSee(me.team,u))continue; // 見えない敵は出さない
     if(u.kind==='minion'&&u.hp>=u.maxHp)continue;
     const p=project(u.x,u.y,unitHeight(u)+8);
     if(!p||p.x<-100||p.x>CW+100||p.y<-60||p.y>CH+60)continue;
@@ -56,6 +66,7 @@ export function drawOverlay(){
     ctx.fillStyle='#10162a';ctx.font='800 13px "Shippori Mincho",serif';ctx.fillText(u.def.glyph,x-14,y+3);
     ctx.fillStyle='#10162a';ctx.fillRect(x+w+3,y-2,16,12);ctx.fillStyle='#f3d27e';ctx.font='700 10px sans-serif';ctx.fillText(u.level,x+w+11,y+4);
     if(u.woundT>0||u.burn)woundIcon(x+w+34,y+4);
+    if(me&&u.team!==me.team&&(u.mark?.[me.team]||0)>S.gameT)eyeIcon(x+w+(u.woundT>0||u.burn?56:34),y+4);
     ctx.font='700 12px "Zen Kaku Gothic New",sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(u.name,p.x,y-10);ctx.fillStyle='#fff';ctx.fillText(u.name,p.x,y-10);
   }
   for(const t of S.texts){

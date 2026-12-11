@@ -2,6 +2,7 @@ import { ctx, CW, CH, rr } from './render/canvas.js';
 import { W, LT, LB, TCOL, TNAME, clamp, S, mouse } from './state.js';
 import { viewRangeX } from './render/scene.js';
 import { TIERC } from './augments.js';
+import { canSee } from './vision.js';
 import { AD, AP, SP, hasMana, effMS, effAS, isStruct, attackRange } from './util.js';
 import { xpNeed, cdOf, costOf, hpCostOf } from './combat.js';
 import { spellOf } from './spells.js';
@@ -118,7 +119,7 @@ export function drawHUD(){
   if(CW>820){hudRect(mx,my,mw,mh,8);ctx.fillStyle='rgba(10,16,32,.9)';ctx.fill();ctx.strokeStyle='#33457a';ctx.stroke();
     const X=v=>mx+6+(mw-12)*v/W,Y=v=>my+6+(mh-12)*(v-LT)/(LB-LT);
     ctx.fillStyle='#4b5b80';ctx.fillRect(X(0),Y(LT),mw-12,mh-12);
-    for(const u of S.units){if((u.dead&&!isStruct(u))||u.kind==='turret')continue;ctx.fillStyle=u.dead?'#2a3248':TCOL[u.team];
+    for(const u of S.units){if((u.dead&&!isStruct(u))||u.kind==='turret'||!canSee(h.team,u))continue;ctx.fillStyle=u.dead?'#2a3248':TCOL[u.team];
       if(isStruct(u)){const z=u.kind==='core'?9:6;ctx.fillRect(X(u.x)-z/2,Y(u.y)-z/2,z,z)}else if(u.kind==='minion'){const z=u.type==='cannon'?4:2;ctx.fillRect(X(u.x)-z/2,Y(u.y)-z/2,z,z)}
       else{ctx.beginPath();ctx.arc(X(u.x),Y(u.y),u===S.player?4.5:3.5,0,7);ctx.fill();if(u===S.player){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}}}
     const [vx0,vx1]=viewRangeX();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.strokeRect(X(Math.max(0,vx0)),my+3,X(Math.min(W,vx1))-X(Math.max(0,vx0)),mh-6)}

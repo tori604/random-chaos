@@ -1,7 +1,7 @@
 // サブスペル（D と F に入れる2つ）
 // cast は成功したら true を返す。false のときはクールダウンに入らない
 import { S, dist } from './state.js';
-import { rad, clampRange } from './util.js';
+import { rad, clampRange, canSee } from './util.js';
 import { shot, dash, heal, buffU, burst, ring, addText, clampPos } from './combat.js';
 
 export const IGNITE={range:600,aim:220,duration:5,ticks:10,total:h=>70+20*h.level,healCut:.4};
@@ -26,7 +26,7 @@ export const SPELLS={
       // 指した場所にいちばん近い、射程内の敵英雄を選ぶ
       let t=null,bd=IGNITE.aim;
       for(const e of S.HER){
-        if(e.dead||e.team===h.team||dist(h,e)>IGNITE.range+rad(e))continue;
+        if(e.dead||e.team===h.team||!canSee(h.team,e)||dist(h,e)>IGNITE.range+rad(e))continue;
         const d=Math.hypot(e.x-x,e.y-y);
         if(d<bd){bd=d;t=e}
       }

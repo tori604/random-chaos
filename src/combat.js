@@ -1,6 +1,7 @@
 import { W, LT, LB, MIDY, TCOL, TNAME, rnd, clamp, dist, S, TUNE } from './state.js';
 import { guardRate, rad, AD, AP, bsum, isMob, hasMana, effMS, effAS, attackRange, isStruct, towerCovered, fountainX, isProtected, validTarget, later, nearestEnemy } from './util.js';
 import { grantAug } from './augments.js';
+import { updVision, revealSelf, markSeen, canSee } from './vision.js';
 import { playerCtl } from './input.js';
 import { botCtl } from './ai.js';
 import { spellOf, SPELLS, IGNITE } from './spells.js';
@@ -151,6 +152,7 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
   if(src&&src.cloneOf){amt*=.4;src=src.cloneOf} // 影の分身が与えるダメージは、持ち主のものとして40%
   if(isStruct(t)&&isProtected(t))return 0;
   if(S.cur&&kind==='skill')recHit(src,t);
+  if(src?.kind==='hero'&&t.team!==src.team&&(kind==='skill'||kind==='item'))markSeen(src,t); // スキル（オーグメント・アイテムの追加ダメージを含む）が当たった敵は2秒見える
   dtype??=kind==='skill'?src?.def?.dmgType||'phys':'phys';
   if(src&&src.kind==='hero'&&src.flags.exec&&t.hp<t.maxHp*.3)amt*=1.25;
   if(src&&src.kind==='hero'&&src.flags.slayer&&!isStruct(t)&&t.maxHp>src.maxHp)amt*=1+Math.min(.2,(t.maxHp-src.maxHp)/src.maxHp*.2); // 巨人殺し：自分より体力が多い敵へ、差に応じて最大+20%
@@ -264,6 +266,7 @@ function autoHit(u,t){
   }
 }
 function doAttack(u,t){
+  revealSelf(u); // 草むらの中から攻撃すると、1秒見える
   u.face=Math.atan2(t.y-u.y,t.x-u.x);
   if(attackRange(u)>250){
     const col=u.kind==='hero'?(u.def.proj||'#fff'):TCOL[u.team];
@@ -311,7 +314,7 @@ export function castAbility(h,k,x,y){
   if(r===false)return false; // 対象がいないなど。マナもクールダウンも使わない
   if(rec)S.casts.push(rec);
   if(boost){scaleEffects(1.5,n0,a0,d0);h.encore=false}
-  h.mp-=cost;h.hp-=hpCost;
+  h.mp-=cost;h.hp-=hpCost;revealSelf(h);
   if(has(h,'spellblade'))h.blade=true;
   if(h.flags.corridor)for(const o of ['Q','W','E','R'])if(o!==k)h.cds[o]=Math.max(0,h.cds[o]-1); // 無限回廊：ほかのスキルのクールダウンが1秒縮む
   if(h.flags.shadow&&(h.augT.shadow||0)<=S.gameT){h.augT.shadow=S.gameT+10;shadowCast(h,k,x,y)}
@@ -407,7 +410,7 @@ const STACK_COL=[['#8cc6ff','#4aa3ff','#1f6fff','#0a3cd8'],['#ffa0a0','#ff5a5a',
 function updTower(tw,dt){
   if(tw.dead)return;tw.atkCd-=dt;tw.aggroT-=dt;
   if(tw.stack&&S.gameT-tw.stackT>TUNE.towerStackReset){tw.stack=0;tw.gen=(tw.gen||0)+1}
-  const inR=u=>u&&!u.dead&&dist(u,tw)<tw.range+rad(u);
+  const inR=u=>u&&!u.dead&&dist(u,tw)<tw.range+rad(u)&&canSee(tw.team,u); // 見えない英雄やミニオンは狙わない
   if(tw.target&&(!inR(tw.target)||(tw.target.kind==='hero'&&tw.aggroT<=0&&S.units.some(m=>m.kind==='minion'&&m.team!==tw.team&&inR(m)))))tw.target=null;
   if(!tw.target){let b=null,bd=1e9;for(const u of S.units)if(u.kind==='minion'&&u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}
     if(!b)for(const u of S.HER)if(u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}tw.target=b}
@@ -438,6 +441,7 @@ function separate(){
 /* ---------- メインループ ---------- */
 export function update(dt){
   S.gameT+=dt;
+  updVision();
   for(const u of S.units){u.px=u.x;u.py=u.y}
   for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);S.cur=t.cast||null;t.fn();S.cur=null}}
   if(S.gameT>=S.nextWave){

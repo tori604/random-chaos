@@ -1,6 +1,7 @@
 // 地形：谷、橋、欄干、泉、回復レリック
 import * as THREE from 'three';
 import { W, LT, LB, MIDY, TCOL, S } from '../state.js';
+import { BUSHES } from '../vision.js';
 import { GEO, mat, flat, mesh, Pool } from './geo.js';
 
 const DEPTH=LB-LT;
@@ -23,6 +24,9 @@ function deckTexture(){
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   return tex;
 }
+
+// 草むらの足元の、濃い緑の地面
+function glowPatch(root,b){mesh(GEO.disc,flat('#1f5a37',.45),b.rx,1,b.ry,b.x,1.1,b.y,root)}
 
 export function buildMap(scene){
   const root=new THREE.Group();scene.add(root);
@@ -55,6 +59,24 @@ export function buildMap(scene){
       m.makeScale(26,9,34).setPosition(i*180,h+22,z);caps.setMatrixAt(i,m);
     }
     root.add(posts,caps);
+  }
+
+  // 草むら：背の高い草（1本ずつの葉を、まとめて1つの描画で出す）。左右対称
+  {
+    const per=46,blades=new THREE.InstancedMesh(GEO.cone,mat('#ffffff'),BUSHES.length*per),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
+    BUSHES.forEach((b,bi)=>{
+      glowPatch(root,b);
+      for(let i=0;i<per;i++){
+        const r1=Math.abs(Math.sin(b.seed*91.7+i*12.9898)),r2=Math.abs(Math.sin(b.seed*37.3+i*78.233)),r3=Math.abs(Math.sin(b.seed*11.1+i*4.17));
+        const a=r1*6.283,d=Math.sqrt(r2)*.92,ux=Math.cos(a)*d*(b.mirror?-1:1),uy=Math.sin(a)*d;
+        const h=62+r3*38,w=9+r1*5;
+        e.set((r2-.5)*.3,r1*6,(r3-.5)*.3);q.setFromEuler(e);
+        m.compose(new THREE.Vector3(b.x+ux*b.rx,h/2,b.y+uy*b.ry),q,new THREE.Vector3(w,h,w));
+        blades.setMatrixAt(bi*per+i,m);
+        c.setHSL(.33+r2*.07,.55,.28+r3*.16);blades.setColorAt(bi*per+i,c);
+      }
+    });
+    root.add(blades);
   }
 
   // 泉
