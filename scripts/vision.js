@@ -117,6 +117,19 @@ const res = await page.evaluate(() => {
   // ボットは、見えない敵の位置を使わない（ai.js が canSee を通す）
   goIn(E, g.BUSHES[1]); A.x = g.BUSHES[1].x - 300; A.y = g.BUSHES[1].y; step(2);
   ok('ボットから見ても、草むらの中の敵は見えない', !g.canSee(A.team, E));
+  // ボット：敵が草むらに入って見えなくなったら、範囲スキルを撃ち込んで確かめる
+  clear(); freeze();
+  const hunter = mine[1];
+  hunter.def = g.HEROES.find(d => d.id === 'stella'); C.computeStats(hunter, true); hunter.hp = hunter.maxHp = 1e6; hunter.mp = hunter.maxMp;
+  hunter.aiT = 0; hunter.stunT = 0; hunter.cds = { Q: 99, W: 99, E: 99, R: 99 };
+  for (const h of g.HER) if (h !== hunter) { h.x = 300; h.y = 300 }
+  hunter.x = 2150; hunter.y = 400; E.x = 2320; E.y = 400; E.dead = false;
+  step(30);
+  ok('見えている間は、草むらのそばの敵が見える', g.canSee(hunter.team, E));
+  E.x = 2500; E.y = 400; E.mark = null; E.revT = 0; hunter.cds.Q = 0;
+  let probed = false;
+  for (let i = 0; i < 240 && !probed; i++) { step(1); if ((E.mark?.[hunter.team] || 0) > S.gameT) probed = true; hunter.aiT = Math.min(hunter.aiT, .1) }
+  ok('ボットが、見失った草むらへ範囲スキルを撃ち込んで確かめる', probed);
   return { n: out.length, ng, glb: g.glInfo() };
 });
 console.log(`視界の確認：${res.n} 件`);
