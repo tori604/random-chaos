@@ -52,7 +52,7 @@ async function worker() {
       const core = g.units.find(u => u.kind === 'core' && u.dead);
       const avg = f => Math.round(g.HER.reduce((s, h) => s + f(h), 0) / g.HER.length);
       const skills = {};
-      for (const c of g.S.casts) { const a = skills[c.id + ':' + c.k] || (skills[c.id + ':' + c.k] = [0, 0, 0, 0]); a[0]++; a[1] += c.hero; a[2] += c.any; a[3] += c.ally; }
+      for (const c of g.S.casts) { const a = skills[c.id + ':' + c.k] || (skills[c.id + ':' + c.k] = [0, 0, 0, 0, 0, 0, 0]); a[0]++; a[1] += c.hero; a[2] += c.any; a[3] += c.ally; a[4] += c.heal; a[5] += c.healRaw; a[6] += c.healSelf; }
       // 未決着：打ち切った時点の状態（原因を調べるため）
       let stall = null;
       if (!core) {

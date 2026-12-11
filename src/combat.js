@@ -102,7 +102,9 @@ export function buffU(u,m,t,key){
   if(old){old.m=m;old.t=t}else u.buffs.push({m,t,key});
 }
 // 回復はすべてここを通す（焼印の回復阻害をまとめてかけるため）
-export function heal(u,a,src){if(u.dead)return;if(src){onAllyAid(src,u);if(S.cur)recHit(src,u)}a*=1+(u.s?.healPower||0);if(u.burn||u.woundT>0)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
+export function heal(u,a,src){if(u.dead)return;if(src){onAllyAid(src,u);if(S.cur)recHit(src,u)}a*=1+(u.s?.healPower||0);if(u.burn||u.woundT>0)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);
+  if(S.cur&&S.cur.heal!==undefined){const g=u.hp-b;S.cur.heal+=g;S.cur.healRaw+=a;if(u===S.cur.h)S.cur.healSelf+=g} // 回復量の記録（測定用）
+  if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
 export function addText(x,y,txt,color,size){S.texts.push({x,y,txt:String(txt),color,life:1,size:size||15})}
 export function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=rnd(60,260);S.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.3,.7),max:.7,color,size:rnd(2,5)})}}
 export function ring(x,y,color,r){S.parts.push({ring:1,x,y,r0:10,r1:r,life:.45,max:.45,color})}
@@ -309,7 +311,7 @@ export function castAbility(h,k,x,y){
   if(h.mp<cost){if(h===S.player)addText(h.x,h.y-60,'マナが足りません','#7fb2ff',14);return false}
   if(hpCost&&h.hp<=hpCost){if(h===S.player)addText(h.x,h.y-60,'体力が足りません','#ff9d9d',14);return false}
   const boost=h.encore&&(k==='Q'||k==='W'),n0=S.projs.length,a0=S.aoes.length,d0=S.deploys.length;
-  const rec=S.casts&&h.kind==='hero'?{h,id:h.def.id,k,hero:0,any:0,ally:0}:null;
+  const rec=S.casts&&h.kind==='hero'?{h,id:h.def.id,k,hero:0,any:0,ally:0,heal:0,healRaw:0,healSelf:0}:null;
   S.cur=rec;const r=ab.cast(h,x,y);S.cur=null;
   if(r===false)return false; // 対象がいないなど。マナもクールダウンも使わない
   if(rec)S.casts.push(rec);

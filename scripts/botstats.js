@@ -44,9 +44,9 @@ export function skillReport(results, ids) {
       const e = heroes.get(h.id) || { name: h.name, ab: h.ab || [], role: h.role, n: 0, alive: 0, skills: {} };
       e.n++; e.alive += r.ready?.[h.id + ':alive'] || 0;
       for (const k of ['Q', 'W', 'E', 'R']) {
-        const s = e.skills[k] || (e.skills[k] = { uses: 0, hero: 0, any: 0, ally: 0, ready: 0 });
+        const s = e.skills[k] || (e.skills[k] = { uses: 0, hero: 0, any: 0, ally: 0, ready: 0, heal: 0, raw: 0, self: 0 });
         const c = r.skills?.[h.id + ':' + k];
-        if (c) { s.uses += c[0]; s.hero += c[1]; s.any += c[2]; s.ally += c[3]; }
+        if (c) { s.uses += c[0]; s.hero += c[1]; s.any += c[2]; s.ally += c[3]; s.heal += c[4] || 0; s.raw += c[5] || 0; s.self += c[6] || 0; }
         s.ready += r.ready?.[h.id + ':' + k] || 0;
       }
       heroes.set(h.id, e);
@@ -60,7 +60,7 @@ export function skillReport(results, ids) {
     ['Q', 'W', 'E', 'R'].forEach((k, i) => {
       const s = e.skills[k], hit = s.hero + s.any + s.ally;
       const hits = hit ? `敵英雄 ${pct(s.hero, s.uses)} ・敵（ミニオン含む）${pct(s.any, s.uses)}${s.ally ? ` ・味方 ${pct(s.ally, s.uses)}` : ''}` : '命中の記録なし（強化・移動など）';
-      lines.push(`  ${k} ${(e.ab[i] || '').padEnd(8, '　')} 使用 ${(s.uses / e.n).toFixed(1)}回  ${hits}  使える状態 ${pct(s.ready, e.alive)}`);
+      lines.push(`  ${k} ${(e.ab[i] || '').padEnd(8, '　')} 使用 ${(s.uses / e.n).toFixed(1)}回  ${hits}  使える状態 ${pct(s.ready, e.alive)}${s.raw ? `  回復 ${Math.round(s.heal / e.n)}/試合（実際に増えた量。うち自分 ${Math.round(s.self / e.n)}。上限で無駄になった分を含めると ${Math.round(s.raw / e.n)}）` : ''}`);
     });
   }
   return lines.join('\n');
