@@ -5,19 +5,19 @@ import { SP, clampRange, later, dist, S, shieldU, buffU, heal, burst, ring, shot
 export const BATCH4=[
 {id:'millefi',name:'ミルフィ',title:'お菓子の魔女',role:'メイジ',glyph:'菓',color:'#ffb3d9',dmgType:'magic',ap:54,apg:12,
  ...st(575,100,440,28,51,3,.64,.02,19,4.7,30,1.3,330,323,1.1,1.9),r:21,proj:'#ffd1e6',ab:{
- Q:{name:'キャンディ弾',cd:6,cost:50,desc:'指定方向へ小さな弾を3連射（1発 30＋40%魔力）。',ai:{type:'shot',range:700,speed:1400},
+ Q:{name:'キャンディ弾',cd:6,cost:50,desc:'指定方向へ小さな弾を3連射（1発 26＋36%魔力）。',ai:{type:'shot',range:700,speed:1400},
   cast(h,x,y){
-    for(let i=0;i<3;i++)later(i*.12,()=>{if(!h.dead)shot(h,x,y,{speed:1400,dist:700,w:26,dmg:30+.4*SP(h),color:['#ff9ec7','#ffe08a','#9fe0ff'][i]})});
+    for(let i=0;i<3;i++)later(i*.12,()=>{if(!h.dead)shot(h,x,y,{speed:1400,dist:700,w:26,dmg:26+.36*SP(h),color:['#ff9ec7','#ffe08a','#9fe0ff'][i]})});
     h.face=Math.atan2(y-h.y,x-h.x);
   }},
  W:{name:'綿あめの雲',cd:12,cost:70,desc:'指定した範囲に3秒間雲を出す。中の敵は40%スロウ。',ai:{type:'aoe',range:650},
   cast(h,x,y){const p=clampRange(h,x,y,650);aoe(h,p.x,p.y,{r:230,delay:0,ticks:6,interval:.5,slow:[.4,.6],color:'#ffd1e6'})}},
- E:{name:'甘い誘惑',cd:12,cost:60,desc:'ハートを飛ばし、当たった敵英雄に 40＋50%魔力 と1秒の魅了。',ai:{type:'shot',range:750,speed:1100},
-  cast(h,x,y){shot(h,x,y,{speed:1100,dist:750,w:40,heroOnly:1,dmg:40+.5*SP(h),charm:1,color:'#ff6ab8'})}},
- R:{name:'特大ケーキ',cd:70,cost:100,desc:'指定した範囲に巨大なケーキを落とし、150＋100%魔力。ケーキは5秒残り、乗った味方英雄は毎秒 50＋50%魔力 回復。',ai:{type:'aoe',range:750,ult:1},
+ E:{name:'甘い誘惑',cd:14,cost:60,desc:'ハートを飛ばし、当たった敵英雄に 35＋45%魔力 と0.85秒の魅了。',ai:{type:'shot',range:750,speed:1100},
+  cast(h,x,y){shot(h,x,y,{speed:1100,dist:750,w:40,heroOnly:1,dmg:35+.45*SP(h),charm:.85,color:'#ff6ab8'})}},
+ R:{name:'特大ケーキ',cd:70,cost:100,desc:'指定した範囲に巨大なケーキを落とし、135＋90%魔力。ケーキは5秒残り、乗った味方英雄は毎秒 50＋50%魔力 回復。',ai:{type:'aoe',range:750,ult:1},
   cast(h,x,y){
     const p=clampRange(h,x,y,750);
-    aoe(h,p.x,p.y,{r:300,delay:.8,dmg:150+1.0*SP(h),color:'#ffb3d9'});
+    aoe(h,p.x,p.y,{r:300,delay:.8,dmg:135+.9*SP(h),color:'#ffb3d9'});
     aoe(h,p.x,p.y,{r:300,delay:.8,ticks:10,interval:.5,allyHeal:25+.25*SP(h),color:'#9effc4'});
     later(.8,()=>deploy({type:'cake',owner:h,team:h.team,x:p.x,y:p.y,t:5,r:300,color:'#ffb3d9'}));
   }}}},
