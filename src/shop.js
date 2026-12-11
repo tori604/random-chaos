@@ -6,7 +6,33 @@ import { iconSVG } from './itemIcons.js';
 import { SLOTS, SELL_RATE, canShop, priceOf, buyError, buy, sell, undo, treeOf } from './store.js';
 
 const el=id=>document.getElementById(id);
-let tab='basic',selected='ruby',drawn='';
+let tab='rec',selected='ruby',drawn='',query='';
+
+// カテゴリ（1つのアイテムが複数に入ってもいい）。おすすめは英雄ごとのビルドとその材料
+export const CATS=[['rec','おすすめ'],['atk','攻撃力'],['crit','クリティカル・攻撃速度'],['ap','魔力'],['def','防御（タンク）'],['sup','サポート'],['wound','重傷（回復阻害）'],['boot','ブーツ']];
+export function catsOf(it){
+  const s=it.stats,p=it.p,c=new Set();
+  if(it.tier==='boot')c.add('boot');
+  if(s.ad||s.armorPen||s.ls||s.omni)c.add('atk');
+  if(s.crit||s.critDmg||s.as)c.add('crit');
+  if(s.ap||s.apPct||s.magicPen||s.magicPenFlat||s.mp||s.mpRegenPct)c.add('ap');
+  if(s.hp||s.armor||s.mr||s.tenacity||s.hpRegenPct||s.autoCut||p.some(k=>['thorns','bulwark','sunfire','angel','stasis'].includes(k)))c.add('def');
+  if(s.haste||s.healPower||s.msPct||p.some(k=>['censer','locket','frostheart'].includes(k)))c.add('sup');
+  if(p.some(k=>['woundAuto','woundSkill','thorns'].includes(k)))c.add('wound');
+  return c;
+}
+// おすすめ：ビルドの品と、その材料（再帰）
+function recIds(h){
+  const ids=new Set(),add=id=>{ids.add(id);for(const c of ITEMS[id].from)add(c)};
+  for(const id of BUILDS[h.def.id])add(id);
+  return ids;
+}
+function listed(){
+  const q=query.trim().toLowerCase();
+  if(q)return Object.values(ITEMS).filter(i=>i.name.toLowerCase().includes(q)||i.id.includes(q)); // 検索中は、全アイテムから名前で絞る
+  const rec=tab==='rec'?recIds(S.player):null;
+  return Object.values(ITEMS).filter(i=>tab==='rec'?rec.has(i.id):catsOf(i).has(tab));
+}
 
 export const shopOpen=()=>!el('shop').classList.contains('hidden');
 export function closeShop(){el('shop').classList.add('hidden')}
@@ -24,8 +50,13 @@ export function toggleShop(){
 const card=id=>`<button type="button" class="it" data-id="${id}" style="--c:${TIER_COLOR[ITEMS[id].tier]}">${iconSVG(id)}<span><b>${ITEMS[id].name}</b><small></small></span></button>`;
 function renderRec(){el('shopRec').innerHTML=BUILDS[S.player.def.id].map(card).join('<i>›</i>')}
 function renderGrid(){
-  for(const b of el('shopTabs').children)b.classList.toggle('on',b.dataset.tier===tab);
-  el('shopGrid').innerHTML=Object.values(ITEMS).filter(i=>i.tier===tab).sort((a,b)=>a.cost-b.cost).map(i=>card(i.id)).join('');
+  for(const b of el('shopTabs').children)b.classList.toggle('on',!query.trim()&&b.dataset.cat===tab);
+  // 素材・中級・伝説（ブーツは別枠）の段ごとに並べる
+  const items=listed();
+  el('shopGrid').innerHTML=['basic','mid','legend','boot'].map(t=>{
+    const list=items.filter(i=>i.tier===t).sort((a,b)=>a.cost-b.cost);
+    return list.length?`<div class="tier" style="--c:${TIER_COLOR[t]}">${TIER_NAME[t]}</div>${list.map(i=>card(i.id)).join('')}`:'';
+  }).join('')||'<span class="none">該当するアイテムがありません</span>';
 }
 
 // ツリーの1品。持っている材料にはチェックを付け、その分を値段から引く
@@ -80,7 +111,9 @@ export function refreshShop(){
 
 export function initShop(){
   const root=el('shop');
-  el('shopTabs').innerHTML=Object.entries(TIER_NAME).map(([k,v])=>`<button type="button" data-tier="${k}">${v}</button>`).join('');
+  el('shopTabs').innerHTML=CATS.map(([k,v])=>`<button type="button" data-cat="${k}">${v}</button>`).join('');
+  el('shopSearch').addEventListener('input',e=>{query=e.target.value;renderGrid();refreshShop()});
+  el('shopSearch').addEventListener('keydown',e=>e.stopPropagation()); // 検索欄に打った文字が、ゲームのキー操作にならないように
   root.addEventListener('contextmenu',e=>{
     const b=e.target.closest('[data-slot]');
     if(b){sell(S.player,+b.dataset.slot);refreshShop()}
@@ -90,7 +123,7 @@ export function initShop(){
     if(!b)return;
     b.blur();
     el('shopMsg').textContent='';
-    if(b.dataset.tier){tab=b.dataset.tier;renderGrid()}
+    if(b.dataset.cat){tab=b.dataset.cat;query='';el('shopSearch').value='';renderGrid()}
     else if(b.id==='shopClose')return closeShop();
     else if(b.id==='shopUndo')undo(S.player);
     else if(b.dataset.buy){

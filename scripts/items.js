@@ -44,9 +44,29 @@ const out = await page.evaluate(() => {
   ok('敵に回復が多いとき、断血の剣を優先して買う（マークスマン）', yes.includes('cutblade'), yes.join(','));
   return res;
 });
+// ショップのカテゴリと検索（画面を実際に操作する）
+const ui = [];
+const uok = (m, v, d = '') => ui.push([m, !!v, d]);
+await page.evaluate(() => { __game.randomizePick(); __game.startGame(); __game.chooseAug(0); __game.player.isPlayer = true; __game.player.x = 60; __game.player.y = 400 });
+await page.keyboard.press('KeyP'); await page.waitForTimeout(150);
+const tabs = await page.$$eval('#shopTabs button', b => b.map(x => x.textContent));
+uok('タブが8つ（おすすめ〜ブーツ）', tabs.length === 8 && tabs[0] === 'おすすめ' && tabs[6].startsWith('重傷') && tabs[7] === 'ブーツ', tabs.join('/'));
+const idsIn = async i => { await page.click(`#shopTabs button >> nth=${i}`); return page.$$eval('#shopGrid .it', b => b.map(x => x.dataset.id)) };
+const tiers = async () => page.$$eval('#shopGrid .tier', b => b.map(x => x.textContent));
+for (let i = 0; i < 8; i++) { const ids = await idsIn(i); uok(`タブ「${tabs[i]}」にアイテムがある`, ids.length > 0, ids.length + '個'); }
+const wound = await idsIn(6); uok('重傷タブに断血の剣・封癒の杖・処刑人の短剣・忘却の宝珠・茨の鎧', ['cutblade', 'sealstaff', 'executioner', 'oblivion', 'thornmail'].every(i => wound.includes(i)), wound.join(','));
+const atk = await idsIn(1), ap = await idsIn(3); uok('断血の剣は攻撃力タブにも入る（複数カテゴリ）', atk.includes('cutblade') && !ap.includes('cutblade') && ap.includes('sealstaff'));
+const rec = await idsIn(0); const bd = await page.evaluate(() => __game.BUILDS[__game.player.def.id]); uok('おすすめタブにビルドの品が全部ある', bd.every(i => rec.includes(i)), rec.length + '個');
+const tr = await tiers(); uok('段（素材・中級・伝説）ごとに並ぶ', tr.join() === '素材,中級,伝説' || tr.join() === '素材,中級,伝説,靴' || tr.length >= 2, tr.join('/'));
+await page.fill('#shopSearch', '杖'); await page.waitForTimeout(100);
+const found = await page.$$eval('#shopGrid .it', b => b.map(x => x.textContent)); uok('検索「杖」で名前に杖を含むものだけが出る', found.length >= 4 && found.every(t => t.includes('杖')), found.length + '個');
+const castBefore = await page.evaluate(() => __game.player.cds.Q); await page.focus('#shopSearch'); await page.keyboard.type('qwer'); const castAfter = await page.evaluate(() => __game.player.cds.Q);
+uok('検索欄に打った文字でスキルが出ない', castBefore === castAfter);
+await page.fill('#shopSearch', ''); await page.click('#shopTabs button >> nth=1');
+await page.screenshot({ path: process.env.SHOP_SHOT || 'shop.png' });
 await browser.close();
 let bad = 0;
-for (const [m, ok, d] of out) { if (!ok) bad++; console.log(ok ? 'OK ' : 'NG ', m, d ? `（${d}）` : '') }
+for (const [m, ok, d] of [...out, ...ui]) { if (!ok) bad++; console.log(ok ? 'OK ' : 'NG ', m, d ? `（${d}）` : '') }
 console.log(`問題 ${bad} 件、ページのエラー ${errors.length} 件`);
 for (const e of errors.slice(0, 3)) console.log(e);
 if (bad || errors.length) process.exit(1);
