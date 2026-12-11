@@ -41,7 +41,7 @@ export const BATCH4=[
 {id:'volt',name:'ヴォルト',title:'機械仕掛けの工兵',role:'メイジ',glyph:'機',color:'#5fb0ff',dmgType:'magic',ap:54,apg:12,
  ...st(575,100,450,28,51,3,.64,.02,19,4.7,30,1.3,330,335,1.1,1.9),r:21,proj:'#bfe0ff',ab:{
  Q:{name:'小型砲台',cd:8,cost:60,desc:'砲台を置く（最大2台、20秒）。近くの敵を自動で撃つ（1発 18＋25%魔力）。砲台は壊せる。',ai:{type:'turret',id:'volt',range:450},
-  cast(h,x,y){const p=clampRange(h,x,y,400);placeTurret(h,p.x,p.y,{id:'volt',hp:260,life:20,as:.9,range:400,dmg:o=>18+.25*SP(o),dtype:'magic',color:'#5fb0ff',max:2})}},
+  cast(h,x,y){const p=clampRange(h,x,y,400);placeTurret(h,p.x,p.y,{id:'volt',hp:400,life:20,as:.9,range:400,dmg:o=>18+.25*SP(o),dtype:'magic',color:'#5fb0ff',max:2})}},
  W:{name:'電磁網',cd:12,cost:70,desc:'網を投げ、0.25秒後に当たった範囲の敵へ 40＋40%魔力 と1秒の拘束。',ai:{type:'aoe',range:650},
   cast(h,x,y){const p=clampRange(h,x,y,650);aoe(h,p.x,p.y,{r:170,delay:.25,dmg:40+.4*SP(h),root:1,color:'#9fd0ff'})}},
  E:{name:'修理',cd:14,cost:50,desc:'自分を 70＋70%魔力、自分の砲台を 100＋80%魔力 回復する。',ai:{type:'selfDef'},
