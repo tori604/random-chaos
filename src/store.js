@@ -1,4 +1,5 @@
 // 売買の規則と、ボットの買い物
+import { S } from './state.js';
 import { fountainX } from './util.js';
 import { ITEMS, BUILDS } from './items.js';
 import { computeStats } from './combat.js';
@@ -80,9 +81,25 @@ function missing(id,pool,out=[]){
   return out;
 }
 // おすすめの順に、完成品が買えなければ高い素材から買う
+// 敵チームの回復の多さ：ライフスティール・オムニヴァンプが10%以上の英雄と、回復スキルを持つ英雄の数
+export function enemyHealing(h){
+  let n=0;
+  for(const e of S.HER){
+    if(e.team===h.team)continue;
+    const heals=['Q','W','E','R'].some(k=>['heal','tea'].includes(e.def.ab[k].ai?.type));
+    if((e.s?.ls||0)+(e.s?.omni||0)>=.1||heals||e.def.ab.R.ai?.type==='buff'&&e.def.id==='garou')n++;
+  }
+  return n;
+}
+// 敵に回復が多い（2人以上）とき、重傷の武器を、ビルドの先頭より優先して買う
+export const WOUND_ITEM={phys:'cutblade',magic:'sealstaff'};
+export function woundGoal(h){
+  if(h.passives.has('woundAuto')||h.passives.has('woundSkill')||h.items.length>=6)return null;
+  return enemyHealing(h)>=2?WOUND_ITEM[h.def.dmgType]:null;
+}
 export function botShop(h){
   for(let n=0;n<8;n++){
-    const goal=BUILDS[h.def.id].find(id=>!h.items.includes(id));
+    const goal=woundGoal(h)||BUILDS[h.def.id].find(id=>!h.items.includes(id));
     if(!goal)return;
     const next=[goal,...missing(goal,h.items.slice())].filter(id=>!buyError(h,id)).sort((a,b)=>ITEMS[b].cost-ITEMS[a].cost)[0];
     if(!next)return;

@@ -65,7 +65,7 @@ async function worker() {
         skills, ready, stall,
         cs: avg(h => h.cs), gold: avg(h => h.earned), min: +(g.state.gameT / 60).toFixed(1),
         winner: core ? (core.team ? '青' : '赤') : '未決着', score: g.state.score.join('-'),
-        heroes: g.HER.map(h => ({ id: h.def.id, name: h.def.name, ab: ['Q', 'W', 'E', 'R'].map(k => h.def.ab[k].name), role: h.def.role, ranged: h.def.range >= 200, win: core ? h.team !== core.team : null })),
+        heroes: g.HER.map(h => ({ heal: +((h.s.ls || 0) + (h.s.omni || 0)).toFixed(2), wound: h.passives.has('woundAuto') || h.passives.has('woundSkill'), id: h.def.id, name: h.def.name, ab: ['Q', 'W', 'E', 'R'].map(k => h.def.ab[k].name), role: h.def.role, ranged: h.def.range >= 200, win: core ? h.team !== core.team : null })),
       };
     }, LIMIT);
     results.push(r);

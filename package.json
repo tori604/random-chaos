@@ -12,7 +12,8 @@
     "test:tooltips": "vite build && node scripts/tooltips.js",
     "test:augments": "vite build && node scripts/augments.js",
     "test:aim": "vite build && node scripts/aim.js",
-    "test:tower": "vite build && node scripts/tower.js"
+    "test:tower": "vite build && node scripts/tower.js",
+    "test:items": "vite build && node scripts/items.js"
   },
   "dependencies": {
     "three": "^0.187.0"

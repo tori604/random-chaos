@@ -1,4 +1,4 @@
-// アイテム63種のデータと、ボットのおすすめビルド
+// アイテム65種のデータと、ボットのおすすめビルド
 // stats：ad 攻撃力 / ap 魔力 / as 攻撃速度 / haste ヘイスト / ms 移動速度(固定) / msPct 移動速度(%)
 //        critDmg クリティカルダメージ / omni オムニヴァンプ / autoCut 受ける通常攻撃の軽減
 // p：固有効果の名前（itemEffects.js などで処理する。同じ効果は重ならない）
@@ -52,6 +52,8 @@ legend('feast','血宴の斧',3300,{ad:65,haste:15,ls:.12},['vampdirk','warhamme
 legend('breaker','鎧砕き',3300,{ad:35,armorPen:.35,crit:.25},['piercer','zephyr']);
 legend('stormbow','嵐の弓',3200,{ad:50,as:.25,crit:.25},['zephyr','pick','feather'],'storm','5回目の通常攻撃で、近くの敵5体に連鎖する雷（40＋攻撃力30%の魔法ダメージ）。');
 legend('angel','守護天使の首飾り',3200,{ad:55,armor:45},['chain','greatsword','knife'],'angel','倒されると4秒後に、その場で体力40%で復活する（CD 300秒）。');
+legend('cutblade','断血の剣',3100,{ad:35,armorPen:.3,crit:.25},['executioner','piercer'],'woundAuto','通常攻撃が当たった敵の回復量（ライフスティール・オムニヴァンプ・スキルの回復を含む）を3秒間40%減らす。');
+legend('sealstaff','封癒の杖',2400,{ap:75,haste:15},['oblivion','rod'],'woundSkill','スキルが当たった敵の回復量（ライフスティール・オムニヴァンプ・スキルの回復を含む）を3秒間40%減らす。');
 legend('twinblade','舞踏の双刃',2650,{as:.65,crit:.25,msPct:.10},['zephyr','recurve']);
 legend('sagehat','賢者の大帽子',3500,{ap:130,apPct:.3},['codex','wand','rod'],[],'魔力の合計が30%増える。');
 legend('voidstaff','虚空の杖',3000,{ap:95,magicPen:.4},['deadwood','rod','tome']);

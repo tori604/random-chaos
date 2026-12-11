@@ -23,6 +23,14 @@ function guardIcon(x,y){
   ctx.restore();
 }
 
+// 重傷（回復量が減っている）の印：割れたハート
+function woundIcon(x,y){
+  ctx.save();ctx.translate(x,y);
+  ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fillStyle='#2a0d14';ctx.fill();ctx.strokeStyle='#ff5a6e';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#ff5a6e';ctx.font='800 13px sans-serif';ctx.textAlign='center';ctx.fillText('♥',0,1);
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,5);ctx.lineTo(6,-6);ctx.stroke();
+  ctx.restore();
+}
 export function drawOverlay(){
   const me=S.player,k=Math.max(.75,Math.min(1.25,cam.sc));
   ctx.textAlign='center';ctx.textBaseline='middle';
@@ -47,6 +55,7 @@ export function drawOverlay(){
     ctx.beginPath();ctx.arc(x-14,y+2,11,0,7);ctx.fillStyle=u.def.color;ctx.fill();ctx.strokeStyle=TCOL[u.team];ctx.lineWidth=2.5;ctx.stroke();
     ctx.fillStyle='#10162a';ctx.font='800 13px "Shippori Mincho",serif';ctx.fillText(u.def.glyph,x-14,y+3);
     ctx.fillStyle='#10162a';ctx.fillRect(x+w+3,y-2,16,12);ctx.fillStyle='#f3d27e';ctx.font='700 10px sans-serif';ctx.fillText(u.level,x+w+11,y+4);
+    if(u.woundT>0||u.burn)woundIcon(x+w+34,y+4);
     ctx.font='700 12px "Zen Kaku Gothic New",sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(u.name,p.x,y-10);ctx.fillStyle='#fff';ctx.fillText(u.name,p.x,y-10);
   }
   for(const t of S.texts){

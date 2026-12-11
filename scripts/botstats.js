@@ -23,6 +23,8 @@ export function summarize(results, errors = []) {
     `クラス別の勝率  ${fmt(rates(h => h.role))}`,
     `試合数 ${N}`,
     `英雄別の勝率  ${fmt(rates(h => h.name))}`,
+    // 試合終了時の持ち物で分ける（ライフスティールとオムニヴァンプの合計が10%以上か、重傷のアイテムを持っているか）
+    `回復吸収の持ち主の勝率  ${fmt(rates(h => (h.heal >= .1 ? '吸収10%以上' : '吸収なし')))}  重傷アイテム ${fmt(rates(h => (h.wound ? '持つ' : '持たない')))}`,
   ];
   const heroes = rates(h => h.name);
   const out = heroes.filter(([, [w, n]]) => w / n < .4 || w / n > .6);

@@ -42,7 +42,7 @@ const ICON={
   recurve:['bow','#d9c08a'],chain:['armor','#aab6cf'],lantern:['lantern','#ffcf70'],executioner:['dagger','#e0525f'],oblivion:['orb','#a04a80'],codex:['book','#3fbfae'],
   vampdirk:['dagger','#c0304a'],wisp:['orb','#8ff0ff'],giantbelt:['belt','#d0704a'],warhammer:['hammer','#c9a24b'],deadwood:['staff','#a8845c'],zephyr:['dagger','#7dffd0'],
   hood:['hood','#6fb06f'],piercer:['sword','#9fe0a0'],chapter:['book','#7a6cff'],catalyst:['orb','#ff8fb0'],frostbuckler:['shield','#9fe8ff'],
-  royal:['sword','#ffd54a'],bloodlord:['sword','#ff4f6a'],trinity:['triple','#ffe08a'],feast:['axe','#e0554a'],breaker:['pick','#ff8a3d'],stormbow:['bow','#7fc4ff'],
+  royal:['sword','#ffd54a'],bloodlord:['sword','#ff4f6a'],trinity:['triple','#ffe08a'],feast:['axe','#e0554a'],breaker:['pick','#ff8a3d'],cutblade:['sword','#e0525f'],sealstaff:['staff','#a04a80'],stormbow:['bow','#7fc4ff'],
   angel:['necklace','#fff1b8'],twinblade:['twin','#ff9ec7'],sagehat:['hat','#b06bff'],voidstaff:['staff','#7a4df5'],hellbook:['book','#ff6a2b'],hourglass:['hourglass','#f3d27e'],
   gunblade:['gun','#d0659a'],thornmail:['armor','#6fbf5a'],bulwark:['shield','#b7c3dc'],spiritcloak:['cloak','#5fe0b0'],sunmail:['sun','#ffb347'],censer:['censer','#ffc4de'],
   locket:['heart','#ffd54a'],starstaff:['staff','#7fe0ff'],manablade:['sword','#4f8dff'],eternal:['staff','#7dffb0'],frostheart:['heart','#9fe8ff'],
