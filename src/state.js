@@ -17,7 +17,7 @@ export const TUNE={
   towerMinionDmg:170, // 塔の1発がミニオンに与えるダメージ（前衛・後衛・大砲すべて同じ。ミニオンの体力と同じ割合で時間とともに伸びる）
   towerStackUp:.4,towerStackMax:3,towerStackReset:3, // 同じ英雄に続けて当てるほど、1発ごとに+40%（最大+120%）。別の相手に変えるか、3秒当てないと戻る
   heroStructDmg:.6, // 英雄がタワー・コアに与えるダメージの倍率（上の軽減はさらに掛かる）
-  respawnBase:4,respawnPerLevel:.9, // 復活までの秒数 = base + レベル × perLevel
+  respawnBase:4,respawnPerLevel:1.4, // 復活までの秒数 = base + レベル × perLevel
 };
 
 export const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
