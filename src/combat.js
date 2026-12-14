@@ -182,6 +182,7 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
   }
   if(t.shield>0){const a=Math.min(t.shield,d);t.shield-=a;d-=a}
   t.hp-=d;
+  if(t.kind==='hero'&&src?.kind==='hero'&&src!==t)src.heroDmg=(src.heroDmg||0)+Math.max(0,d+Math.min(0,t.hp)); // 測定用：敵英雄に与えたダメージ（倒しきった分まで）
   if(src&&src.kind==='hero'&&!src.dead){
     const rate=(kind==='auto'?src.s.ls+bsum(src,'ls'):0)+src.s.omni;
     if(rate>0&&d>0){
