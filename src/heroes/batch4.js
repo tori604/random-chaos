@@ -5,20 +5,20 @@ import { SP, clampRange, later, dist, S, shieldU, buffU, heal, burst, ring, shot
 export const BATCH4=[
 {id:'millefi',name:'ミルフィ',title:'お菓子の魔女',role:'メイジ',glyph:'菓',color:'#ffb3d9',dmgType:'magic',ap:54,apg:12,
  ...st(575,100,440,28,51,3,.64,.02,19,4.7,30,1.3,330,323,1.1,1.9),r:21,proj:'#ffd1e6',ab:{
- Q:{name:'キャンディ弾',cd:6,cost:50,desc:'指定方向へ小さな弾を3連射（1発 26＋36%魔力）。',ai:{type:'shot',range:700,speed:1400},
+ Q:{name:'キャンディ弾',cd:6,cost:50,desc:'指定方向へ小さな弾を3連射（1発 24＋33%魔力）。',ai:{type:'shot',range:700,speed:1400},
   cast(h,x,y){
-    for(let i=0;i<3;i++)later(i*.12,()=>{if(!h.dead)shot(h,x,y,{speed:1400,dist:700,w:26,dmg:26+.36*SP(h),color:['#ff9ec7','#ffe08a','#9fe0ff'][i]})});
+    for(let i=0;i<3;i++)later(i*.12,()=>{if(!h.dead)shot(h,x,y,{speed:1400,dist:700,w:26,dmg:24+.33*SP(h),color:['#ff9ec7','#ffe08a','#9fe0ff'][i]})});
     h.face=Math.atan2(y-h.y,x-h.x);
   }},
  W:{name:'綿あめの雲',cd:12,cost:70,desc:'指定した範囲に3秒間雲を出す。中の敵は40%スロウ。',ai:{type:'aoe',range:650},
   cast(h,x,y){const p=clampRange(h,x,y,650);aoe(h,p.x,p.y,{r:230,delay:0,ticks:6,interval:.5,slow:[.4,.6],color:'#ffd1e6'})}},
  E:{name:'甘い誘惑',cd:14,cost:60,desc:'ハートを飛ばし、当たった敵英雄に 35＋45%魔力 と0.85秒の魅了。',ai:{type:'shot',range:750,speed:1100},
   cast(h,x,y){shot(h,x,y,{speed:1100,dist:750,w:40,heroOnly:1,dmg:35+.45*SP(h),charm:.85,color:'#ff6ab8'})}},
- R:{name:'特大ケーキ',cd:70,cost:100,desc:'指定した範囲に巨大なケーキを落とし、135＋90%魔力。ケーキは5秒残り、乗った味方英雄は毎秒 44＋44%魔力 回復。',ai:{type:'aoe',range:750,ult:1},
+ R:{name:'特大ケーキ',cd:70,cost:100,desc:'指定した範囲に巨大なケーキを落とし、125＋83%魔力。ケーキは5秒残り、乗った味方英雄は毎秒 40＋40%魔力 回復。',ai:{type:'aoe',range:750,ult:1},
   cast(h,x,y){
     const p=clampRange(h,x,y,750);
-    aoe(h,p.x,p.y,{r:300,delay:.8,dmg:135+.9*SP(h),color:'#ffb3d9'});
-    aoe(h,p.x,p.y,{r:300,delay:.8,ticks:10,interval:.5,allyHeal:22+.22*SP(h),color:'#9effc4'});
+    aoe(h,p.x,p.y,{r:300,delay:.8,dmg:125+.83*SP(h),color:'#ffb3d9'});
+    aoe(h,p.x,p.y,{r:300,delay:.8,ticks:10,interval:.5,allyHeal:20+.2*SP(h),color:'#9effc4'});
     later(.8,()=>deploy({type:'cake',owner:h,team:h.team,x:p.x,y:p.y,t:5,r:300,color:'#ffb3d9'}));
   }}}},
 
@@ -63,8 +63,8 @@ export const BATCH4=[
 
 {id:'kagerou',name:'カゲロウ',title:'陽炎の踊り子',role:'アサシン',glyph:'扇',color:'#ff8f70',dmgType:'phys',curve:[64,12],
  ...st(660,105,320,30,64,3.5,.67,.03,29,4.5,32,2,345,130,1.5,1.6),r:21,ab:{
- Q:{name:'舞扇',cd:6,cost:45,desc:'扇を投げる。扇は戻ってきて、行きと帰りの両方で 62＋90%攻撃力。',ai:{type:'shot',range:550,speed:1300},
-  cast(h,x,y){shot(h,x,y,{speed:1300,dist:550,w:40,dmg:62+.9*SP(h),pierce:1,boomerang:1,color:'#ff8f70'})}},
+ Q:{name:'舞扇',cd:6,cost:45,desc:'扇を投げる。扇は戻ってきて、行きと帰りの両方で 65＋94%攻撃力。',ai:{type:'shot',range:550,speed:1300},
+  cast(h,x,y){shot(h,x,y,{speed:1300,dist:550,w:40,dmg:65+.94*SP(h),pierce:1,boomerang:1,color:'#ff8f70'})}},
  W:{name:'陽炎',cd:12,cost:50,desc:'1.5秒間、受けるダメージを40%減らす。',ai:{type:'selfDef'},
   cast(h){buffU(h,{dr:.4},1.5,'haze');ring(h.x,h.y,'#ffb09a',60)}},
  E:{name:'足さばき',cd:10,cost:40,desc:'マウス方向へ短くダッシュする。3秒以内なら、続けてもう1回使える。',ai:{type:'dash',range:500},

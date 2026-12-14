@@ -33,9 +33,9 @@ const BASE=[
  R:{name:'大地断',cd:60,cost:0,desc:'0.5秒後に大地を割り、120+120%攻撃力と1.4秒スタン。',ai:{type:'aoe',range:520},cast(h,x,y){const p=clampRange(h,x,y,550);aoe(h,p.x,p.y,{r:260,delay:.5,dmg:120+1.2*SP(h),stun:1.4,color:'#e9c46a'})}}}},
 {id:'crow',name:'クロウ',title:'影刃の暗殺者',role:'アサシン',glyph:'影',color:'#9a7cff',dmgType:'phys',curve:[66,13],
  hp:660,hpg:105,mp:320,mpg:30,ad:66,adg:3.5,as:0.66,asg:0.03,armor:30,armorg:4.5,mr:32,mrg:2,ms:345,range:130,hpr:1.4,mpr:1.6,r:21,ab:{
- Q:{name:'影手裏剣',cd:5,cost:45,desc:'手裏剣を投げ、最初の敵に 80+115%攻撃力。',ai:{type:'shot',range:780,speed:1500},cast(h,x,y){shot(h,x,y,{speed:1500,dist:800,w:25,dmg:80+1.15*SP(h),color:'#c3b0ff'})}},
- W:{name:'旋風斬',cd:6,cost:55,desc:'周囲を斬り、68+102%攻撃力。',ai:{type:'self',range:210},cast(h){aoe(h,h.x,h.y,{r:210,delay:0,dmg:68+1.02*SP(h),color:'#b59cff'})}},
- E:{name:'影渡り',cd:10,cost:50,desc:'影を渡り、通過した敵に 57+80%攻撃力。',ai:{type:'dash',range:500},cast(h,x,y){dash(h,x,y,{dist:500,speed:1800,w:30,dmg:57+.8*SP(h)})}},
+ Q:{name:'影手裏剣',cd:5,cost:45,desc:'手裏剣を投げ、最初の敵に 86+123%攻撃力。',ai:{type:'shot',range:780,speed:1500},cast(h,x,y){shot(h,x,y,{speed:1500,dist:800,w:25,dmg:86+1.23*SP(h),color:'#c3b0ff'})}},
+ W:{name:'旋風斬',cd:6,cost:55,desc:'周囲を斬り、73+110%攻撃力。',ai:{type:'self',range:210},cast(h){aoe(h,h.x,h.y,{r:210,delay:0,dmg:73+1.1*SP(h),color:'#b59cff'})}},
+ E:{name:'影渡り',cd:10,cost:50,desc:'影を渡り、通過した敵に 61+86%攻撃力。',ai:{type:'dash',range:500},cast(h,x,y){dash(h,x,y,{dist:500,speed:1800,w:30,dmg:61+.86*SP(h)})}},
  R:{name:'夜宴',cd:50,cost:100,desc:'6秒間攻撃力+40%・移動速度+20%。Q・Wが即座に回復。',ai:{type:'buff',range:600},cast(h){buffU(h,{ad:.4,ms:.2},6);h.cds.Q=0;h.cds.W=0;ring(h.x,h.y,'#7a5cff',90)}}}},
 {id:'mikoto',name:'ミコト',title:'癒しの巫女',role:'サポート',glyph:'巫',color:'#ff9ec7',dmgType:'magic',ap:50,apg:10,
  hp:499,hpg:86,mp:420,mpg:30,ad:52,adg:3,as:0.63,asg:0.02,armor:22,armorg:4.5,mr:30,mrg:1.3,ms:332,range:323,hpr:1.1,mpr:2,r:21,proj:'#ffd1e6',ab:{
