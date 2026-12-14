@@ -15,10 +15,10 @@ import { BATCH4 } from './heroes/batch4.js';
 const BASE=[
 {id:'lumina',name:'ルミナ',title:'灯火の魔導士',role:'メイジ',glyph:'灯',color:'#ffb347',dmgType:'magic',ap:56,apg:12,
  hp:543,hpg:92,mp:450,mpg:28,ad:52,adg:3,as:0.65,asg:0.02,armor:20,armorg:4.7,mr:30,mrg:1.3,ms:330,range:335,hpr:1.1,mpr:1.9,r:22,proj:'#ffcf70',ab:{
- Q:{name:'灯火弾',cd:4,cost:50,desc:'直線に火球を放ち、最初の敵に 49+74%魔力。',ai:{type:'shot',range:820,speed:1100},cast(h,x,y){shot(h,x,y,{speed:1100,dist:850,w:30,dmg:49+.74*SP(h),color:'#ffb347'})}},
- W:{name:'星落とし',cd:8,cost:70,desc:'0.7秒後に星が落ち、66+82%魔力と40%スロウ。',ai:{type:'aoe',range:780},cast(h,x,y){const p=clampRange(h,x,y,800);aoe(h,p.x,p.y,{r:130,delay:.7,dmg:66+.82*SP(h),slow:[.4,1.5],color:'#ffd27a'})}},
+ Q:{name:'灯火弾',cd:4,cost:50,desc:'直線に火球を放ち、最初の敵に 43+64%魔力。',ai:{type:'shot',range:820,speed:1100},cast(h,x,y){shot(h,x,y,{speed:1100,dist:850,w:30,dmg:43+.64*SP(h),color:'#ffb347'})}},
+ W:{name:'星落とし',cd:8,cost:70,desc:'0.7秒後に星が落ち、58+71%魔力と40%スロウ。',ai:{type:'aoe',range:780},cast(h,x,y){const p=clampRange(h,x,y,800);aoe(h,p.x,p.y,{r:130,delay:.7,dmg:58+.71*SP(h),slow:[.4,1.5],color:'#ffd27a'})}},
  E:{name:'光の帳',cd:14,cost:60,desc:'2.5秒間 60+80%魔力のシールド、移動速度+30%。',ai:{type:'selfDef'},cast(h){shieldU(h,60+.8*SP(h),2.5);buffU(h,{ms:.3},2);ring(h.x,h.y,'#fff3c4',60)}},
- R:{name:'流星群',cd:70,cost:100,desc:'指定範囲に流星を5発。各 57+49%魔力。',ai:{type:'aoe',range:900},cast(h,x,y){const p=clampRange(h,x,y,950);for(let i=0;i<5;i++){const a=Math.random()*6.28,d=i?rnd(50,170):0;aoe(h,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d,{r:120,delay:.8+i*.18,dmg:57+.49*SP(h),color:'#ff9a3c'})}}}}},
+ R:{name:'流星群',cd:70,cost:100,desc:'指定範囲に流星を5発。各 50+43%魔力。',ai:{type:'aoe',range:900},cast(h,x,y){const p=clampRange(h,x,y,950);for(let i=0;i<5;i++){const a=Math.random()*6.28,d=i?rnd(50,170):0;aoe(h,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d,{r:120,delay:.8+i*.18,dmg:50+.43*SP(h),color:'#ff9a3c'})}}}}},
 {id:'sera',name:'セラ',title:'疾風の射手',role:'マークスマン',glyph:'矢',color:'#8ee6b3',dmgType:'phys',curve:[62,11],
  hp:620,hpg:100,mp:320,mpg:35,ad:58,adg:3,as:0.66,asg:0.03,armor:26,armorg:4.5,mr:30,mrg:1.3,ms:330,range:335,hpr:1.2,mpr:1.6,r:21,proj:'#c9ffe0',ab:{
  Q:{name:'貫通矢',cd:6,cost:50,desc:'敵を貫く矢。当たった全員に 50+100%攻撃力。',ai:{type:'shot',range:950,speed:1600},cast(h,x,y){shot(h,x,y,{speed:1600,dist:1000,w:28,pierce:1,dmg:50+1.0*SP(h),color:'#9ff0c0'})}},
@@ -32,10 +32,10 @@ const BASE=[
  E:{name:'地鳴らし',cd:8,cost:0,desc:'周囲に 40+60%攻撃力と2秒40%スロウ。',ai:{type:'self',range:260},cast(h){aoe(h,h.x,h.y,{r:260,delay:0,dmg:40+.6*SP(h),slow:[.4,2],color:'#d8c79a'})}},
  R:{name:'大地断',cd:60,cost:0,desc:'0.5秒後に大地を割り、120+120%攻撃力と1.4秒スタン。',ai:{type:'aoe',range:520},cast(h,x,y){const p=clampRange(h,x,y,550);aoe(h,p.x,p.y,{r:260,delay:.5,dmg:120+1.2*SP(h),stun:1.4,color:'#e9c46a'})}}}},
 {id:'crow',name:'クロウ',title:'影刃の暗殺者',role:'アサシン',glyph:'影',color:'#9a7cff',dmgType:'phys',curve:[66,13],
- hp:625,hpg:100,mp:320,mpg:30,ad:66,adg:3.5,as:0.66,asg:0.03,armor:30,armorg:4.5,mr:32,mrg:2,ms:345,range:130,hpr:1.4,mpr:1.6,r:21,ab:{
- Q:{name:'影手裏剣',cd:5,cost:45,desc:'手裏剣を投げ、最初の敵に 70+100%攻撃力。',ai:{type:'shot',range:780,speed:1500},cast(h,x,y){shot(h,x,y,{speed:1500,dist:800,w:25,dmg:70+1.0*SP(h),color:'#c3b0ff'})}},
- W:{name:'旋風斬',cd:6,cost:55,desc:'周囲を斬り、60+90%攻撃力。',ai:{type:'self',range:210},cast(h){aoe(h,h.x,h.y,{r:210,delay:0,dmg:60+.9*SP(h),color:'#b59cff'})}},
- E:{name:'影渡り',cd:10,cost:50,desc:'影を渡り、通過した敵に 50+70%攻撃力。',ai:{type:'dash',range:500},cast(h,x,y){dash(h,x,y,{dist:500,speed:1800,w:30,dmg:50+.7*SP(h)})}},
+ hp:660,hpg:105,mp:320,mpg:30,ad:66,adg:3.5,as:0.66,asg:0.03,armor:30,armorg:4.5,mr:32,mrg:2,ms:345,range:130,hpr:1.4,mpr:1.6,r:21,ab:{
+ Q:{name:'影手裏剣',cd:5,cost:45,desc:'手裏剣を投げ、最初の敵に 80+115%攻撃力。',ai:{type:'shot',range:780,speed:1500},cast(h,x,y){shot(h,x,y,{speed:1500,dist:800,w:25,dmg:80+1.15*SP(h),color:'#c3b0ff'})}},
+ W:{name:'旋風斬',cd:6,cost:55,desc:'周囲を斬り、68+102%攻撃力。',ai:{type:'self',range:210},cast(h){aoe(h,h.x,h.y,{r:210,delay:0,dmg:68+1.02*SP(h),color:'#b59cff'})}},
+ E:{name:'影渡り',cd:10,cost:50,desc:'影を渡り、通過した敵に 57+80%攻撃力。',ai:{type:'dash',range:500},cast(h,x,y){dash(h,x,y,{dist:500,speed:1800,w:30,dmg:57+.8*SP(h)})}},
  R:{name:'夜宴',cd:50,cost:100,desc:'6秒間攻撃力+40%・移動速度+20%。Q・Wが即座に回復。',ai:{type:'buff',range:600},cast(h){buffU(h,{ad:.4,ms:.2},6);h.cds.Q=0;h.cds.W=0;ring(h.x,h.y,'#7a5cff',90)}}}},
 {id:'mikoto',name:'ミコト',title:'癒しの巫女',role:'サポート',glyph:'巫',color:'#ff9ec7',dmgType:'magic',ap:50,apg:10,
  hp:499,hpg:86,mp:420,mpg:30,ad:52,adg:3,as:0.63,asg:0.02,armor:22,armorg:4.5,mr:30,mrg:1.3,ms:332,range:323,hpr:1.1,mpr:2,r:21,proj:'#ffd1e6',ab:{

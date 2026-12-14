@@ -14,11 +14,11 @@ export const BATCH4=[
   cast(h,x,y){const p=clampRange(h,x,y,650);aoe(h,p.x,p.y,{r:230,delay:0,ticks:6,interval:.5,slow:[.4,.6],color:'#ffd1e6'})}},
  E:{name:'甘い誘惑',cd:14,cost:60,desc:'ハートを飛ばし、当たった敵英雄に 35＋45%魔力 と0.85秒の魅了。',ai:{type:'shot',range:750,speed:1100},
   cast(h,x,y){shot(h,x,y,{speed:1100,dist:750,w:40,heroOnly:1,dmg:35+.45*SP(h),charm:.85,color:'#ff6ab8'})}},
- R:{name:'特大ケーキ',cd:70,cost:100,desc:'指定した範囲に巨大なケーキを落とし、135＋90%魔力。ケーキは5秒残り、乗った味方英雄は毎秒 50＋50%魔力 回復。',ai:{type:'aoe',range:750,ult:1},
+ R:{name:'特大ケーキ',cd:70,cost:100,desc:'指定した範囲に巨大なケーキを落とし、135＋90%魔力。ケーキは5秒残り、乗った味方英雄は毎秒 44＋44%魔力 回復。',ai:{type:'aoe',range:750,ult:1},
   cast(h,x,y){
     const p=clampRange(h,x,y,750);
     aoe(h,p.x,p.y,{r:300,delay:.8,dmg:135+.9*SP(h),color:'#ffb3d9'});
-    aoe(h,p.x,p.y,{r:300,delay:.8,ticks:10,interval:.5,allyHeal:25+.25*SP(h),color:'#9effc4'});
+    aoe(h,p.x,p.y,{r:300,delay:.8,ticks:10,interval:.5,allyHeal:22+.22*SP(h),color:'#9effc4'});
     later(.8,()=>deploy({type:'cake',owner:h,team:h.team,x:p.x,y:p.y,t:5,r:300,color:'#ffb3d9'}));
   }}}},
 
@@ -62,18 +62,18 @@ export const BATCH4=[
   }}}},
 
 {id:'kagerou',name:'カゲロウ',title:'陽炎の踊り子',role:'アサシン',glyph:'扇',color:'#ff8f70',dmgType:'phys',curve:[64,12],
- ...st(625,100,320,30,64,3.5,.67,.03,29,4.5,32,2,345,130,1.5,1.6),r:21,ab:{
- Q:{name:'舞扇',cd:6,cost:45,desc:'扇を投げる。扇は戻ってきて、行きと帰りの両方で 55＋80%攻撃力。',ai:{type:'shot',range:550,speed:1300},
-  cast(h,x,y){shot(h,x,y,{speed:1300,dist:550,w:40,dmg:55+.8*SP(h),pierce:1,boomerang:1,color:'#ff8f70'})}},
+ ...st(660,105,320,30,64,3.5,.67,.03,29,4.5,32,2,345,130,1.5,1.6),r:21,ab:{
+ Q:{name:'舞扇',cd:6,cost:45,desc:'扇を投げる。扇は戻ってきて、行きと帰りの両方で 62＋90%攻撃力。',ai:{type:'shot',range:550,speed:1300},
+  cast(h,x,y){shot(h,x,y,{speed:1300,dist:550,w:40,dmg:62+.9*SP(h),pierce:1,boomerang:1,color:'#ff8f70'})}},
  W:{name:'陽炎',cd:12,cost:50,desc:'1.5秒間、受けるダメージを40%減らす。',ai:{type:'selfDef'},
   cast(h){buffU(h,{dr:.4},1.5,'haze');ring(h.x,h.y,'#ffb09a',60)}},
  E:{name:'足さばき',cd:10,cost:40,desc:'マウス方向へ短くダッシュする。3秒以内なら、続けてもう1回使える。',ai:{type:'dash',range:500},
   cast(h,x,y){dash(h,x,y,{dist:350,speed:1800});h.e2=true;later(3,()=>{h.e2=false})},
   // 2回目：クールダウン中でも、3秒以内なら使える（マナは使わない）
   recast(h,x,y){if(!h.e2)return false;h.e2=false;dash(h,x,y,{dist:350,speed:1800});return true}},
- R:{name:'千本桜の舞',cd:60,cost:100,desc:'3秒間、自分の周りに花びらが舞い、0.3秒ごとに 30＋30%攻撃力（動きながら使える）。',ai:{type:'self',range:220},
+ R:{name:'千本桜の舞',cd:60,cost:100,desc:'3秒間、自分の周りに花びらが舞い、0.3秒ごとに 34＋34%攻撃力（動きながら使える）。',ai:{type:'self',range:220},
   cast(h){
-    const d=30+.3*SP(h);
+    const d=34+.34*SP(h);
     addAura(h,{t:3,every:.3,fn:u=>{
       ring(u.x,u.y,'#ffb3d9',220);burst(u.x,u.y,'#ffb3d9',8);
       for(const e of S.units)if((e.kind==='hero'||e.kind==='minion'||e.kind==='turret')&&!e.dead&&e.team!==u.team&&Math.hypot(e.x-u.x,e.y-u.y)<220+e.r*.6)dealDamage(u,e,d,'skill');
