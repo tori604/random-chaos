@@ -229,6 +229,8 @@ function botAbilities(h,t,nd,defensive){
   const hpP=h.hp/h.maxHp;
   const saveMana=hasMana(h)&&h.mp<h.maxMp*.3; // 残り3割を切ったら、ミニオンにはスキルを使わない
   for(const k of ['R','Q','W','E']){
+    // 時間内の2回目の発動（カゲロウの足さばき）：クールダウン中でも、仕掛けるときは使う
+    if(k==='E'&&h.e2&&h.def.ab.E.recast&&!defensive&&t&&!t.dead&&nd>140&&nd<420&&hpP>.45&&!enemyTowerAt(h.team,t.x,t.y,0))castAbility(h,k,t.x,t.y);
     const ab=h.def.ab[k];if(h.cds[k]>0||(k==='R'&&h.level<6))continue;
     if(h.def.hpCost&&hpP<.35)continue; // 体力を使う英雄は、体力が35%を切ったらスキルを使わない
     const ai=ab.ai;let fire=null;
