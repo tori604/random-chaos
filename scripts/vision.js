@@ -130,6 +130,18 @@ const res = await page.evaluate(() => {
   let probed = false;
   for (let i = 0; i < 240 && !probed; i++) { step(1); if ((E.mark?.[hunter.team] || 0) > S.gameT) probed = true; hunter.aiT = Math.min(hunter.aiT, .1) }
   ok('ボットが、見失った草むらへ範囲スキルを撃ち込んで確かめる', probed);
+  // アサシンのボットの待ち伏せ：離れた敵が見えているとき、近づいてきそうな草むらで待ち、近づいたら飛び出す
+  clear(); freeze();
+  const sin = mine[2];
+  const put = id => { sin.def = g.HEROES.find(d => d.id === id); C.computeStats(sin, true); sin.hp = sin.maxHp = 1e6; sin.aiT = 0; sin.stunT = 0; sin.ambush = null; sin.ambushCd = 0; sin.retreat = false; sin.cds = { Q: 99, W: 99, E: 99, R: 99, D: 99, F: 99 };
+    for (const h of g.HER) if (h !== sin) { h.x = 300; h.y = 300 } sin.x = 2150; sin.y = 400; E.x = 3100; E.y = 400; E.dead = false };
+  const think = n => { for (let i = 0; i < n; i++) { step(1); sin.aiT = Math.min(sin.aiT, .1) } };
+  put('garou'); think(150);
+  ok('アサシンのボットは、草むらで待ち伏せする', !!sin.ambush && g.bushAt(sin.x, sin.y) === sin.ambush.b, `ambush=${JSON.stringify(sin.ambush)} x=${Math.round(sin.x)}`);
+  E.x = 2800; E.y = 400; think(8); // 敵の塔の射程（3250から420）の外
+  ok('敵が近づくと、飛び出して仕掛ける', !sin.ambush && sin.target === E, `target=${sin.target?.kind}`);
+  clear(); freeze(); put('gard'); think(150);
+  ok('アサシン以外は、待ち伏せしない', !sin.ambush);
   return { n: out.length, ng, glb: g.glInfo() };
 });
 console.log(`視界の確認：${res.n} 件`);
