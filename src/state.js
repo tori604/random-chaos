@@ -7,7 +7,7 @@ export const DIFF=[{think:.32,acc:.45,dmg:.8},{think:.18,acc:.75,dmg:1},{think:.
 export const TUNE={
   moveScale:.8, // 英雄とミニオンの移動速度の倍率（固定値の移動速度アップにも掛かる。%のアップはそのまま）
   towerRange:420, // 英雄の通常攻撃の射程は、これを超えない
-  towerHp:10000,towerArmor:60,coreHp:12500,coreArmor:40,
+  towerHp:9000,towerArmor:60,coreHp:10000,coreArmor:40,
   lateMin:20,towerGuardLate:.33, // 20分以降は、塔の軽減を弱める
   minionHpLate:.25, // 20分以降は、ミニオンの体力が、1分ごとに生まれた時点の体力の+25%ずつ余分に伸びる（30分で3.5倍）
   stayHp:.45, // 味方のミニオンがいなくても、体力がこの割合以上なら、ボットは前線に残る（下がるのは体力が少ないときと塔に狙われているときだけ）
@@ -17,7 +17,7 @@ export const TUNE={
   towerMinionDmg:170, // 塔の1発がミニオンに与えるダメージ（前衛・後衛・大砲すべて同じ。ミニオンの体力と同じ割合で時間とともに伸びる）
   towerStackUp:.4,towerStackMax:3,towerStackReset:3, // 同じ英雄に続けて当てるほど、1発ごとに+40%（最大+120%）。別の相手に変えるか、3秒当てないと戻る
   heroStructDmg:.6, // 英雄がタワー・コアに与えるダメージの倍率（上の軽減はさらに掛かる）
-  respawnBase:4,respawnPerLevel:.9, // 復活までの秒数 = base + レベル × perLevel
+  respawnBase:4,respawnPerLevel:1.4, // 復活までの秒数 = base + レベル × perLevel
 };
 
 export const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
