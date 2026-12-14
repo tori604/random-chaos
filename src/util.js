@@ -30,7 +30,7 @@ export function SP(h){
 export const hasMana=h=>h.def.mp>0;
 // 英雄・ミニオン・砲台（スキルや範囲の対象になるもの）
 export const isMob=u=>u.kind==='hero'||u.kind==='minion'||u.kind==='turret';
-export function effMS(u){let ms=(u.kind==='hero'?u.s.ms:u.ms)*(1+bsum(u,'ms')+(u.huntOn?bsum(u,'hunt'):0));if(u.slowT>0)ms*=1-u.slowA;return ms}
+export function effMS(u){let ms=(u.kind==='hero'?u.s.ms:u.ms)*TUNE.moveScale*(1+bsum(u,'ms')+(u.huntOn?bsum(u,'hunt'):0));if(u.slowT>0)ms*=1-u.slowA;return ms}
 export function effAS(u){return Math.min(2.5,(u.kind==='hero'?u.s.as:u.as)*(1+bsum(u,'as'))*(u.chillT>0?.8:1))}
 // 英雄の通常攻撃は、アイテムや強化で伸びてもタワーの射程まで
 export const attackRange=u=>u.kind==='hero'?Math.min(TUNE.towerRange,u.s.range+bsum(u,'range')):u.range;

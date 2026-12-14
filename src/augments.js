@@ -1,4 +1,4 @@
-import { S } from './state.js';
+import { S, TUNE } from './state.js';
 import { computeStats } from './combat.js';
 import { hasMana } from './util.js';
 import { openAug } from './ui.js';
@@ -15,7 +15,7 @@ const AUGS=[
 {id:'clear',tier:'silver',tags:['マナ'],name:'澄んだ泉',desc:'最大マナ +300、マナの自動回復 +100%',need:hasMana,apply:h=>{h.mods.mp+=300;h.mods.mpRegenPct+=1}},
 {id:'thrift',tier:'silver',tags:['マナ'],name:'倹約詠唱',desc:'スキルのマナ消費 −50%',need:hasMana,apply:h=>h.mods.costMul*=.5},
 {id:'sturdy',tier:'silver',tags:['耐久'],name:'頑健',desc:'最大体力 +22%',apply:h=>h.mods.hpPct+=.22},
-{id:'swift',tier:'silver',tags:['機動'],name:'疾走',desc:'移動速度 +40',apply:h=>h.mods.ms+=40},
+{id:'swift',tier:'silver',tags:['機動'],name:'疾走',desc:`移動速度 +${Math.round(40*TUNE.moveScale)}`,apply:h=>h.mods.ms+=40},
 {id:'flurry',tier:'silver',tags:['通常攻撃'],name:'連撃',desc:'攻撃速度 +35%',apply:h=>h.mods.as+=.35},
 {id:'haste',tier:'silver',tags:['スキル回転'],name:'詠唱短縮',desc:'スキルヘイスト +30',apply:h=>h.mods.haste+=30},
 {id:'vamp',tier:'silver',tags:['回復'],name:'吸血の紋',desc:'ライフスティール 12%、オムニヴァンプ（すべてのダメージで回復）6%',apply:h=>{h.mods.ls+=.12;h.mods.omni+=.06}},
@@ -45,11 +45,11 @@ const AUGS=[
 {id:'stormsurge',tier:'prism',tags:['魔力'],name:'魔力の嵐',desc:'スキルを3回当てるごとに、自分の周りに魔力60%の衝撃波。',apply:h=>h.flags.storm=1},
 {id:'blades',tier:'prism',tags:['通常攻撃'],name:'千の刃',desc:'通常攻撃が2連続で出る（2回目は50%のダメージ）。',apply:h=>h.flags.blades=1},
 {id:'vampking',tier:'prism',tags:['回復'],name:'吸血鬼の王',desc:'オムニヴァンプ 20%。満タンを超えて回復した分は、最大400までのシールドになる。',apply:h=>{h.mods.omni+=.2;h.flags.vampking=1}},
-{id:'shadow',tier:'prism',tags:['召喚'],name:'影の分身',desc:'10秒ごとに自分の分身が現れ、次に使ったスキルを真似して撃つ（ダメージ40%。ダッシュなど自分を動かす動きは真似しない）。',apply:h=>h.flags.shadow=1},
+{id:'shadow',tier:'prism',tags:['召喚'],name:'影の分身',desc:'10秒ごとに自分の分身が現れ、次に使ったスキルを真似して撃つ（ダメージと回復は40%。ダッシュなど自分を動かす動きは真似しない）。',apply:h=>h.flags.shadow=1},
 {id:'goldaura',tier:'prism',tags:['ゴールド'],name:'黄金の加護',desc:'持っているゴールド100ごとに、攻撃力 +1 と魔力 +2（上限：攻撃力+40、魔力+80）。',apply:h=>h.flags.goldblessing=1},
 {id:'thunder2',tier:'prism',tags:['アップグレード'],up:'thunder',name:'雷鳴・改',desc:'雷鳴が連鎖5体になり、ダメージ2倍（雷鳴を持っているときだけ出る）。',apply:h=>h.flags.thunder2=1},
 {id:'undying2',tier:'prism',tags:['アップグレード'],up:'undying',name:'不屈・極',desc:'不屈のクールダウンが20秒になり、シールド中は行動妨害を受けない（不屈を持っているときだけ出る）。',apply:h=>h.flags.undying2=1},
-{id:'time',tier:'prism',tags:['スキル回転'],name:'時の加速',desc:'スキルヘイスト +70、移動速度 +25。',apply:h=>{h.mods.haste+=70;h.mods.ms+=25}},
+{id:'time',tier:'prism',tags:['スキル回転'],name:'時の加速',desc:`スキルヘイスト +70、移動速度 +${Math.round(25*TUNE.moveScale)}。`,apply:h=>{h.mods.haste+=70;h.mods.ms+=25}},
 ];
 export const TIERN={silver:'シルバー',gold:'ゴールド',prism:'プリズム'},TIERC={silver:'#cfd8e8',gold:'#f3d27e',prism:'#e2b8ff'};
 export {AUGS};

@@ -1,3 +1,4 @@
+import { TUNE } from './state.js';
 // アイテム65種のデータと、ボットのおすすめビルド
 // stats：ad 攻撃力 / ap 魔力 / as 攻撃速度 / haste ヘイスト / ms 移動速度(固定) / msPct 移動速度(%)
 //        critDmg クリティカルダメージ / omni オムニヴァンプ / autoCut 受ける通常攻撃の軽減
@@ -92,7 +93,7 @@ const STAT={ad:['攻撃力'],ap:['魔力'],hp:['体力'],mp:['マナ'],armor:['�
   armorPen:['物理防御貫通',1],magicPen:['魔法防御貫通',1],magicPenFlat:['魔法防御貫通'],tenacity:['行動妨害耐性',1],
   hpRegenPct:['体力の自動回復',1],mpRegenPct:['マナの自動回復',1]};
 export function statText(it){
-  return Object.entries(it.stats).filter(([k])=>STAT[k]).map(([k,v])=>`${STAT[k][0]} +${STAT[k][1]?Math.round(v*100)+'%':v}`).join('、');
+  return Object.entries(it.stats).filter(([k])=>STAT[k]).map(([k,v])=>`${STAT[k][0]} +${STAT[k][1]?Math.round(v*100)+'%':k==='ms'?Math.round(v*TUNE.moveScale):v}`).join('、');
 }
 export const itemDesc=it=>[statText(it),it.text].filter(Boolean).join('。');
 
