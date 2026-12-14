@@ -7,7 +7,7 @@ export const DIFF=[{think:.32,acc:.45,dmg:.8},{think:.18,acc:.75,dmg:1},{think:.
 export const TUNE={
   moveScale:.8, // 英雄とミニオンの移動速度の倍率（固定値の移動速度アップにも掛かる。%のアップはそのまま）
   towerRange:420, // 英雄の通常攻撃の射程は、これを超えない
-  towerHp:10000,towerArmor:60,coreHp:12500,coreArmor:40,
+  towerHp:8000,towerArmor:60,coreHp:10000,coreArmor:40,
   lateMin:20,towerGuardLate:.33, // 20分以降は、塔の軽減を弱める
   minionHpLate:.25, // 20分以降は、ミニオンの体力が、1分ごとに生まれた時点の体力の+25%ずつ余分に伸びる（30分で3.5倍）
   stayHp:.45, // 味方のミニオンがいなくても、体力がこの割合以上なら、ボットは前線に残る（下がるのは体力が少ないときと塔に狙われているときだけ）
