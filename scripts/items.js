@@ -31,17 +31,19 @@ const out = await page.evaluate(() => {
   p.items = ['sealstaff']; C.computeStats(p, true);
   ok('封癒の杖を持つと woundSkill が付く', p.passives.has('woundSkill'));
   // ボットの買い物
-  const buyFor = (healers) => {
+  const buyFor = (healers, id = 'vincent') => {
     g.randomizePick(); g.startGame(); g.chooseAug(0);
     const b = g.player; b.isPlayer = false; b.def = g.HEROES.find(d => d.id === 'sera'); b.items = []; b.gold = 20000; C.computeStats(b, true);
     const foes = g.HER.filter(h => h.team !== b.team);
-    foes.forEach((f, i) => { f.def = g.HEROES.find(d => d.id === (i < healers ? 'mikoto' : 'borg')); f.mods.ls = 0; C.computeStats(f, true) });
+    foes.forEach((f, i) => { f.def = g.HEROES.find(d => d.id === (i < healers ? id : 'borg')); f.mods.ls = 0; C.computeStats(f, true) });
     b.x = b.team ? 4940 : 60; g.store.botShop(b);
     return b.items.slice();
   };
   const no = buyFor(0), yes = buyFor(3);
   ok('敵に回復が少ないとき、断血の剣を買わない', !no.includes('cutblade'), no.join(','));
   ok('敵に回復が多いとき、断血の剣を優先して買う（マークスマン）', yes.includes('cutblade'), yes.join(','));
+  ok('回復役が1人だけ（回復量の多くない英雄）なら買わない', !buyFor(1).includes('cutblade'));
+  for (const id of ['mikoto', 'millefi']) ok(`敵に ${id} が1人でもいれば、重傷の武器を買う`, buyFor(1, id).includes('cutblade'));
   return res;
 });
 // ショップのカテゴリと検索（画面を実際に操作する）

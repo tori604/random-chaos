@@ -93,9 +93,12 @@ export function enemyHealing(h){
 }
 // 敵に回復が多い（2人以上）とき、重傷の武器を、ビルドの先頭より優先して買う
 export const WOUND_ITEM={phys:'cutblade',magic:'sealstaff'};
+// 回復量の多い英雄。敵に1人でもいれば、重傷の武器を買う
+export const BIG_HEALERS=['millefi','mikoto'];
 export function woundGoal(h){
   if(h.passives.has('woundAuto')||h.passives.has('woundSkill')||h.items.length>=6)return null;
-  return enemyHealing(h)>=2?WOUND_ITEM[h.def.dmgType]:null;
+  const big=S.HER.some(e=>e.team!==h.team&&BIG_HEALERS.includes(e.def.id));
+  return big||enemyHealing(h)>=2?WOUND_ITEM[h.def.dmgType]:null;
 }
 export function botShop(h){
   for(let n=0;n<8;n++){
