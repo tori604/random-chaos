@@ -10,6 +10,7 @@ import { GOLD, addGold, minionGold, heroGold, towerPlates, towerGold } from './e
 import { has, itemStats, itemTick, onSkillHit, onAutoHit, onAllyAid, wound } from './itemEffects.js';
 import { inFountain, canShop, botShop } from './store.js';
 import { addMark, dispel, updateMech, updateAuras } from './mech.js';
+import { emit } from './events.js';
 
 /* ---------- 生成 ---------- */
 function mkUnit(o){const u=Object.assign({id:++S.uid,x:0,y:0,vx:0,vy:0,r:16,hp:100,maxHp:100,armor:0,mr:0,dead:false,team:0,shield:0,shieldT:0,stunT:0,rootT:0,slowT:0,slowA:0,buffs:[],dmgBy:{},marks:{},auras:[],fearT:0,charmT:0,forced:null,cage:null,channelT:0,atkCd:0,target:null,moveTo:null,face:0},o);S.units.push(u);return u}
@@ -95,7 +96,7 @@ function involuntary(u,dt){
   return false;
 }
 export function applySlow(u,a,d){if(ccImmune(u))return;d=ccTime(u,d);if(u.slowT<=0||a>=u.slowA)u.slowA=a;u.slowT=Math.max(u.slowT,d)}
-export function shieldU(u,a,d,src){u.shield+=a*(1+(u.s?.healPower||0));u.shieldT=Math.max(u.shieldT,d);if(src){onAllyAid(src,u);if(S.cur)recHit(src,u)}}
+export function shieldU(u,a,d,src){if(src)emit('shield',{u:src,t:u});u.shield+=a*(1+(u.s?.healPower||0));u.shieldT=Math.max(u.shieldT,d);if(src){onAllyAid(src,u);if(S.cur)recHit(src,u)}}
 // key を付けると、同じ種類の強化は重ならず、時間だけ更新される
 export function buffU(u,m,t,key){
   const old=key&&u.buffs.find(b=>b.key===key);
@@ -105,6 +106,7 @@ export function buffU(u,m,t,key){
 export function heal(u,a,src){if(u.dead)return;if(src?.cloneOf){a*=.4;src=src.cloneOf} // 影の分身の回復も、ダメージと同じく40%
   if(src){onAllyAid(src,u);if(S.cur)recHit(src,u)}a*=1+(u.s?.healPower||0);if(u.burn||u.woundT>0)a*=1-IGNITE.healCut;const b=u.hp;u.hp=Math.min(u.maxHp,u.hp+a);
   if(S.cur&&S.cur.heal!==undefined){const g=u.hp-b;S.cur.heal+=g;S.cur.healRaw+=a;if(u===S.cur.h)S.cur.healSelf+=g} // 回復量の記録（測定用）
+  if(src&&u.hp-b>20)emit('heal',{u:src,t:u});
   if(u===S.player&&u.hp-b>8)addText(u.x,u.y-rad(u)-26,'+'+Math.round(u.hp-b),'#7dffb0')}
 export function addText(x,y,txt,color,size){S.texts.push({x,y,txt:String(txt),color,life:1,size:size||15})}
 export function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=rnd(60,260);S.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.3,.7),max:.7,color,size:rnd(2,5)})}}
@@ -196,6 +198,7 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
       if(kind==='auto'||kind==='skill')for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team===t.team&&dist(tw,src)<tw.range+rad(src)){tw.target=src;tw.aggroT=2.5}}
     t.lastHeroHit={h:src,t:S.gameT};
   }
+  if(d>.5&&kind!=='dot'&&kind!=='redirect'&&(src===S.player||t===S.player))emit(t===S.player?'hurt':'hit',{u:src,t,kind,crit});
   if(d>.5&&(src===S.player||t===S.player))addText(t.x+rnd(-10,10),t.y-rad(t)-12,Math.round(d)+(crit?'！':''),t===S.player?'#ff7b7b':dtype==='magic'?'#d3b4ff':dtype==='true'?'#ffffff':'#ffd27a',crit?22:kind==='auto'?14:16);
   if(t.kind==='hero'&&t.flags.undying&&t.hp>0&&t.hp<t.maxHp*.3&&(t.augT.undying||0)<=S.gameT){t.augT.undying=S.gameT+(t.flags.undying2?20:45);shieldU(t,t.maxHp*.35,3);burst(t.x,t.y,'#9fe8ff',18);ring(t.x,t.y,'#9fe8ff',80)}
   if(src?.kind==='hero'&&kind==='skill'&&!isStruct(t))onSkillHit(src,t);
@@ -225,6 +228,7 @@ function kill(t,src){
     burst(t.x,t.y,TCOL[t.team],8);
     for(const h of S.HER)if(h.team!==t.team&&!h.dead&&dist(h,t)<1000)gainXp(h,MINION[t.type].xp);
     minionGold(t,src);
+    emit('down',{t});
   }else if(t.kind==='hero'){
     t.d++;t.respawnT=TUNE.respawnBase+t.level*TUNE.respawnPerLevel;clearStatus(t);
     S.score[1-t.team]++;burst(t.x,t.y,t.def.color,30);
@@ -232,6 +236,7 @@ function kill(t,src){
     if(killer){killer.k++;gainXp(killer,220+25*t.level);onTakedown(killer);if(killer.flags.bounty)bountyBonus(killer,t)}
     for(const a of assists){a.a++;gainXp(a,130+10*t.level);onTakedown(a);if(a.flags.bounty)bountyBonus(a,t)}
     heroGold(t,killer,assists);
+    emit('kill',{u:killer,t,assists});
     t.dmgBy={};
     pushFeed(killer?killer.name:'砲撃',1-t.team,t.name,t.team,'撃破');
   }else if(t.kind==='turret'){
@@ -271,6 +276,7 @@ function autoHit(u,t){
 }
 function doAttack(u,t){
   revealSelf(u); // 草むらの中から攻撃すると、1秒見える
+  emit('attack',{u,ranged:attackRange(u)>250});
   u.face=Math.atan2(t.y-u.y,t.x-u.x);
   if(attackRange(u)>250){
     const col=u.kind==='hero'?(u.def.proj||'#fff'):TCOL[u.team];
@@ -299,24 +305,27 @@ export function castAbility(h,k,x,y){
   if(h.dead||h.stunT>0||h.stasisT>0||h.dash||h.forced||h.fearT>0||h.charmT>0||h.channelT>0||S.over)return false;
   if(k==='D'||k==='F'){
     const sp=spellOf(h,k);
-    if(sp.recast?.(h))return true;
+    if(sp.recast?.(h)){emit('cast',{u:h,type:'dash'});return true}
     if(h.cds[k]>0||!sp.cast(h,x,y))return false;
+    emit('cast',{u:h,type:sp===SPELLS.flash?'dash':sp===SPELLS.snowball?'shot':sp===SPELLS.ignite?'burn':sp===SPELLS.heal?'heal':'buff'});
     h.cds[k]=sp.cd*(h.flags.snowCraft&&sp===SPELLS.snowball?.5:1); // 雪玉職人：雪玉のクールダウン半分
     if(sp===SPELLS.flash)dashStrike(h);
     return true;
   }
   const ab=h.def.ab[k];
-  if(ab.recast?.(h,x,y))return true; // 時間内なら、クールダウン中でも使える2回目
+  if(ab.recast?.(h,x,y)){emit('cast',{u:h,type:'dash'});return true} // 時間内なら、クールダウン中でも使える2回目
   if(h.cds[k]>0)return false;
   if(k==='R'&&h.level<6)return false;
   const cost=costOf(h,k),hpCost=hpCostOf(h,k);
   if(h.mp<cost){if(h===S.player)addText(h.x,h.y-60,'マナが足りません','#7fb2ff',14);return false}
   if(hpCost&&h.hp<=hpCost){if(h===S.player)addText(h.x,h.y-60,'体力が足りません','#ff9d9d',14);return false}
-  const boost=h.encore&&(k==='Q'||k==='W'),n0=S.projs.length,a0=S.aoes.length,d0=S.deploys.length;
+  const boost=h.encore&&(k==='Q'||k==='W'),n0=S.projs.length,a0=S.aoes.length,d0=S.deploys.length,u0=S.units.length;
   const rec=S.casts&&h.kind==='hero'?{h,id:h.def.id,k,hero:0,any:0,ally:0,heal:0,healRaw:0,healSelf:0}:null;
   S.cur=rec;const r=ab.cast(h,x,y);S.cur=null;
   if(r===false)return false; // 対象がいないなど。マナもクールダウンも使わない
   if(rec)S.casts.push(rec);
+  // 音は、出た効果の種類で鳴らし分ける
+  emit('cast',{u:h,type:k==='R'?'ult':h.dash?'dash':S.projs.length>n0?'shot':S.aoes.length>a0||S.deploys.length>d0||S.units.length>u0?'area':'buff'});
   if(boost){scaleEffects(1.5,n0,a0,d0);h.encore=false}
   h.mp-=cost;h.hp-=hpCost;revealSelf(h);
   if(has(h,'spellblade'))h.blade=true;

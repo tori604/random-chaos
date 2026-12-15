@@ -14,7 +14,8 @@
     "test:aim": "vite build && node scripts/aim.js",
     "test:tower": "vite build && node scripts/tower.js",
     "test:items": "vite build && node scripts/items.js",
-    "test:vision": "vite build && node scripts/vision.js"
+    "test:vision": "vite build && node scripts/vision.js",
+    "test:sound": "vite build && node scripts/sound.js"
   },
   "dependencies": {
     "three": "^0.187.0"
