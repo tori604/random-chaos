@@ -151,6 +151,76 @@ const more = await page.evaluate(async () => {
 });
 for (const [name, cond, extra] of more) ok(name, cond, extra);
 
+// 8) ヒットストップと揺れ（実際のゲームループで確かめる）
+await page.reload(); await page.evaluate(() => localStorage.clear()); await page.reload();
+await page.click('#go'); await page.click('.card >> nth=0');
+const feel = await page.evaluate(async () => {
+  const g = __game, S = g.S, C = g.combat, p = g.player, out = [];
+  const ok = (n, c, x = '') => out.push([n, !!c, x]);
+  const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const key = code => dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  const e = g.HER.find(h => h.team !== p.team);
+  for (const h of g.HER) if (h !== p) { h.aiT = 1e9; h.stunT = 1e9; h.x = 4500 }
+  p.isPlayer = true; p.x = 100; p.y = 400; S.nextWave = 1e9;
+  const die = () => S.ev.push({ k: 'kill', u: e, t: p, assists: [] }); // 自分が倒された出来事
+  const st = () => g.feel.feelState();
+  const trigger = async () => { await sleep(500); die(); await frame(); return st() };
+  let s = await trigger();
+  ok('自分が倒されると、止まって揺れる', s.stop > 0 && s.shake > 0, JSON.stringify(s));
+  const t0 = S.gameT; await frame(); await frame();
+  ok('止まっている間は、ゲームが進まない', S.gameT === t0, `${t0} → ${S.gameT}`);
+  await sleep(300);
+  ok('止まったあとは、また進む', S.gameT > t0);
+  s = await trigger(); await sleep(150); die(); await frame();
+  ok('停止が終わってすぐは、続けて止めない', st().stop === 0, JSON.stringify(st()));
+  // 途中で一時停止・ショップ・オーグメント選択を開くと、打ち切る。開いている間は起きない
+  for (const [name, open, close] of [
+    ['一時停止中', () => key('Escape'), () => key('Escape')],
+    ['ショップを開いている間', () => key('KeyP'), () => key('KeyP')],
+    ['オーグメント選択中', () => { S.augOpen = true }, () => { S.augOpen = false }],
+  ]) {
+    await trigger(); open(); await frame();
+    s = st(); ok(`${name}：開いた時点で、停止と揺れを打ち切る`, s.stop === 0 && s.shake === 0, JSON.stringify(s));
+    await sleep(500); die(); await frame(); s = st();
+    ok(`${name}は、止まらず揺れない`, s.stop === 0 && s.shake === 0, JSON.stringify(s));
+    close(); await frame();
+  }
+  await sleep(500); key('KeyP'); const t1 = S.gameT; die(); await frame(); await frame(); await frame();
+  ok('ショップを開いていても、ゲームは進み続ける', S.gameT > t1); key('KeyP');
+  // 設定で切る
+  g.SET.hitstop = false; s = await trigger();
+  ok('ヒットストップを切ると、止まらず揺れだけ', s.stop === 0 && s.shake > 0, JSON.stringify(s));
+  g.SET.hitstop = true; g.SET.shake = false; s = await trigger();
+  ok('揺れを切ると、揺れず停止だけ', s.stop > 0 && s.shake === 0, JSON.stringify(s));
+  g.SET.shake = null;
+  // ほかの人どうしの出来事では起きない
+  await sleep(500); S.ev.push({ k: 'kill', u: e, t: g.HER.find(h => h.team === p.team && h !== p), assists: [] }); await frame(); s = st();
+  ok('自分が関わらないキルでは起きない', s.stop === 0 && s.shake === 0, JSON.stringify(s));
+  // R の命中は、何発当たっても1回の発動につき1回
+  S.paused = true;
+  p.def = g.HEROES.find(d => d.id === 'lumina'); p.level = 18; C.computeStats(p, true); p.mp = p.maxMp; p.hp = p.maxHp; p.cds.R = 0; p.x = 1500;
+  e.x = 1900; e.y = 400; e.maxHp = e.hp = 1e6; e.flags = {}; S.aoes.length = 0; S.ev.length = 0;
+  C.castAbility(p, 'R', 1900, 400);
+  let ults = 0, hits = 0;
+  for (let i = 0; i < 240; i++) { g.update(1 / 60); for (const v of S.ev.splice(0)) if (v.k === 'hit' && v.t === e) { hits++; if (v.ult) ults++ } }
+  ok('R の命中の合図は、1回の発動で1回だけ', ults === 1 && hits > 1, `命中 ${hits}、合図 ${ults}`);
+  return out;
+});
+for (const [name, cond, extra] of feel) ok(name, cond, extra);
+
+// 9) OSの「動きを減らす」設定：揺れは最初からオフ。自分でオンにすれば、その選択を保存する
+const calm = await browser.newPage({ viewport: { width: 1280, height: 760 }, reducedMotion: 'reduce' });
+calm.on('pageerror', e => errors.push(String(e.stack || e)));
+await calm.goto(pathToFileURL(file).href); await calm.evaluate(() => localStorage.clear()); await calm.reload();
+ok('「動きを減らす」の人は、揺れが最初からオフ', await calm.evaluate(() => !__game.shakeOn() && document.querySelector('#shakeMode [data-m="0"]').classList.contains('on')));
+ok('「動きを減らす」の人でも、ヒットストップは初期状態でオン', await calm.evaluate(() => __game.SET.hitstop));
+await calm.click('#volume'); 
+ok('ほかの設定を変えただけでは、揺れの選択を保存しない', await calm.evaluate(() => { __game.saveSettings(); return JSON.parse(localStorage.getItem('randomChaos.settings')).shake === null }));
+await calm.click('#shakeMode [data-m="1"]'); await calm.reload();
+ok('自分でオンにすると、読み込み直してもオン', await calm.evaluate(() => __game.shakeOn()));
+await calm.close();
+
 console.log(`効果音と演出の確認：${out.length} 件`);
 for (const m of ng) console.log('NG ', m);
 if (errors.length) console.log('エラー', errors.slice(0, 5));

@@ -9,6 +9,7 @@ import { buildEffects } from './effects.js';
 import { buildAimFx } from './aimfx.js';
 import { drawOverlay } from './overlay.js';
 import { drawHUD } from '../hud.js';
+import { shakeOffset } from '../feel.js';
 
 const FOV=35,PITCH=55*Math.PI/180;
 const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
@@ -27,9 +28,9 @@ function placeCamera(){
   cam.sc=Math.max(.45,Math.min(CH/880,CW/1250));
   const d=CH/cam.sc*.95/(2*Math.tan(FOV*Math.PI/360));
   // 下のHUDに隠れないよう、注視点を少し手前にする
-  const tz=cam.y+45;
-  camera.position.set(cam.x,Math.sin(PITCH)*d,tz+Math.cos(PITCH)*d);
-  camera.lookAt(cam.x,0,tz);
+  const [sx,sz]=shakeOffset(),tx=cam.x+sx,tz=cam.y+45+sz; // sx, sz：画面の揺れ
+  camera.position.set(tx,Math.sin(PITCH)*d,tz+Math.cos(PITCH)*d);
+  camera.lookAt(tx,0,tz);
   camera.updateMatrixWorld();
 }
 

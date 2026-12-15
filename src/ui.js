@@ -5,7 +5,7 @@ import { drawSpellIcon } from './spellIcons.js';
 import { ITEMS } from './items.js';
 import { closeShop } from './shop.js';
 import { TIERN, TIERC, rollAugs, applyAug } from './augments.js';
-import { SET, saveSettings } from './settings.js';
+import { SET, saveSettings, shakeOn } from './settings.js';
 import { unlockAudio, applyVolume } from './sound.js';
 import { emit } from './events.js';
 import { mkHero, mkTower, mkCore, burst, ring } from './combat.js';
@@ -32,8 +32,10 @@ function syncSettings(){
   for(const b of document.querySelectorAll('#rangeMode button'))b.classList.toggle('on',(b.dataset.m==='1')===SET.rangeAlways);
   const v=Math.round(SET.volume*100);document.getElementById('volume').value=v;document.getElementById('volumeVal').textContent=v+'%';
   document.getElementById('mute').classList.toggle('on',SET.mute);
+  for(const [id,on] of [['hitstopMode',SET.hitstop],['shakeMode',shakeOn()]])for(const b of document.querySelectorAll('#'+id+' button'))b.classList.toggle('on',(b.dataset.m==='1')===on);
 }
 syncSettings();
+for(const [id,key] of [['hitstopMode','hitstop'],['shakeMode','shake']])document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET[key]=b.dataset.m==='1';saveSettings();syncSettings()});
 document.getElementById('volume').addEventListener('input',e=>{SET.volume=e.target.value/100;saveSettings();applyVolume();syncSettings()});
 document.getElementById('mute').addEventListener('click',()=>{SET.mute=!SET.mute;saveSettings();applyVolume();syncSettings()});
 document.getElementById('castMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET.castMode=b.dataset.m;saveSettings();syncSettings()});

@@ -9,7 +9,7 @@ import { spellOf } from './spells.js';
 import { drawSpellIcon } from './spellIcons.js';
 import { ITEMS, ACTIVE, TIER_COLOR, itemDesc } from './items.js';
 import { canShop } from './store.js';
-import { SET } from './settings.js';
+import { SET, shakeOn } from './settings.js';
 import { drawItemIcon } from './itemIcons.js';
 
 /* ---------- HUD ---------- */
@@ -26,13 +26,15 @@ function slot(x,y,s,k,label,cd,max,locked,sub,icon,noMana){
   ctx.fillStyle='#f3d27e';ctx.font='800 11px sans-serif';ctx.textAlign='left';ctx.fillText(k,x+4,y+9);
   S.hudSlots.push({k,x,y,w:s,h:s});
 }
-// 一時停止画面の設定（スキルの発動、通常攻撃の射程、音量）。ボタンの位置は S.pauseBtns に入れ、クリックは input.js が受ける
+// 一時停止画面の設定（スキルの発動、通常攻撃の射程、音量、手応えの演出）。ボタンの位置は S.pauseBtns に入れ、クリックは input.js が受ける
 function pauseMenu(top){
   S.pauseBtns=[];
   const vol=d=>Math.round(clamp(SET.volume+d,0,1)*10)/10;
   // [文字, 設定名, 押したときの値, 選ばれているか]。設定名がないものは、ただの表示
   const rows=[['スキルの発動',[['範囲を見てから発動','castMode','preview'],['すぐ発動','castMode','instant']]],['通常攻撃の射程',[['Aを押している間だけ','rangeAlways',false],['常にうっすら表示','rangeAlways',true]]],
-    ['音量',[['－','volume',vol(-.1),false],[Math.round(SET.volume*100)+'%'],['＋','volume',vol(.1),false],['消音','mute',!SET.mute,SET.mute]]]];
+    ['音量',[['－','volume',vol(-.1),false],[Math.round(SET.volume*100)+'%'],['＋','volume',vol(.1),false],['消音','mute',!SET.mute,SET.mute]]],
+    ['ヒットストップ',[['オン','hitstop',true],['オフ','hitstop',false]]],
+    ['画面の揺れ',[['オン','shake',true,shakeOn()],['オフ','shake',false,!shakeOn()]]]];
   let y=top;ctx.textBaseline='middle';
   for(const [label,opts] of rows){
     ctx.textAlign='right';ctx.font='700 14px "Zen Kaku Gothic New",sans-serif';ctx.fillStyle='#a9b8dc';ctx.fillText(label,CW/2-120,y);

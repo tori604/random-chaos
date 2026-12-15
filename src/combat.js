@@ -198,7 +198,10 @@ export function dealDamage(src,t,amt,kind,dtype,crit){
       if(kind==='auto'||kind==='skill')for(const tw of S.units)if(tw.kind==='tower'&&!tw.dead&&tw.team===t.team&&dist(tw,src)<tw.range+rad(src)){tw.target=src;tw.aggroT=2.5}}
     t.lastHeroHit={h:src,t:S.gameT};
   }
-  if(d>.5&&kind!=='dot'&&kind!=='redirect'&&(src===S.player||t===S.player))emit(t===S.player?'hurt':'hit',{u:src,t,kind,crit});
+  // 自分の R が敵英雄に当たった最初の1回（ヒットストップ用。何発当たっても1回の発動につき1回）
+  const ult=S.cur?.k==='R'&&!S.cur.felt&&d>.5&&src===S.player&&S.cur.h===src&&t.kind==='hero'&&t.team!==src.team;
+  if(ult)S.cur.felt=true;
+  if(d>.5&&(ult||(kind!=='dot'&&kind!=='redirect'&&(src===S.player||t===S.player))))emit(t===S.player?'hurt':'hit',{u:src,t,kind,crit,ult});
   if(d>.5&&(src===S.player||t===S.player))addText(t.x+rnd(-10,10),t.y-rad(t)-12,Math.round(d)+(crit?'！':''),t===S.player?'#ff7b7b':dtype==='magic'?'#d3b4ff':dtype==='true'?'#ffffff':'#ffd27a',crit?22:kind==='auto'?14:16);
   if(t.kind==='hero'&&t.flags.undying&&t.hp>0&&t.hp<t.maxHp*.3&&(t.augT.undying||0)<=S.gameT){t.augT.undying=S.gameT+(t.flags.undying2?20:45);shieldU(t,t.maxHp*.35,3);burst(t.x,t.y,'#9fe8ff',18);ring(t.x,t.y,'#9fe8ff',80)}
   if(src?.kind==='hero'&&kind==='skill'&&!isStruct(t))onSkillHit(src,t);
@@ -321,10 +324,10 @@ export function castAbility(h,k,x,y){
   if(h.mp<cost){if(h===S.player)addText(h.x,h.y-60,'マナが足りません','#7fb2ff',14);return false}
   if(hpCost&&h.hp<=hpCost){if(h===S.player)addText(h.x,h.y-60,'体力が足りません','#ff9d9d',14);return false}
   const boost=h.encore&&(k==='Q'||k==='W'),n0=S.projs.length,a0=S.aoes.length,d0=S.deploys.length,u0=S.units.length;
-  const rec=S.casts&&h.kind==='hero'?{h,id:h.def.id,k,hero:0,any:0,ally:0,heal:0,healRaw:0,healSelf:0}:null;
+  const rec=h.kind==='hero'&&(S.casts||(k==='R'&&h===S.player))?{h,id:h.def.id,k,hero:0,any:0,ally:0,heal:0,healRaw:0,healSelf:0}:null;
   S.cur=rec;const r=ab.cast(h,x,y);S.cur=null;
   if(r===false)return false; // 対象がいないなど。マナもクールダウンも使わない
-  if(rec)S.casts.push(rec);
+  if(rec&&S.casts)S.casts.push(rec);
   // 音は、出た効果の種類で鳴らし分ける
   emit('cast',{u:h,type:k==='R'?'ult':h.dash?'dash':S.projs.length>n0?'shot':S.aoes.length>a0||S.deploys.length>d0||S.units.length>u0?'area':'buff'});
   if(boost){scaleEffects(1.5,n0,a0,d0);h.encore=false}
