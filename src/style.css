@@ -26,6 +26,7 @@ button:disabled{opacity:.4;cursor:default}
 .ab b{color:#fff}.ab kbd{display:inline-block;min-width:20px;text-align:center;background:#f3d27e;color:#1a1205;border-radius:4px;margin-right:6px;font-weight:700;font-family:inherit}
 .keys{font-size:13px;color:#93a3c9;line-height:1.8;margin-top:16px;border-top:1px solid #26365e;padding-top:12px}
 .keys kbd{background:#24345e;border-radius:4px;padding:1px 6px;color:#fff;font-family:inherit}
+.seg input[type=range]{width:180px;accent-color:#f3d27e}.seg .vv{min-width:44px;font-size:14px;font-variant-numeric:tabular-nums}
 .seg button{min-width:96px}.seg button.on{background:#3a5296;border-color:#9fc0ff}
 .spells{margin-bottom:18px}.spells .st{color:#f3d27e;font-size:14px;margin-bottom:8px}
 .spells .row{gap:8px;margin-bottom:8px}.spells .row>kbd{background:#f3d27e;color:#1a1205;border-radius:4px;font-weight:700;font-family:inherit;width:24px;text-align:center}

@@ -3,6 +3,7 @@ import { dist, S } from './state.js';
 import { AD, AP, isStruct } from './util.js';
 import { ITEMS, ACTIVE } from './items.js';
 import { dealDamage, shieldU, buffU, computeStats, burst, ring, pushAway, aoe } from './combat.js';
+import { emit } from './events.js';
 
 export const has=(u,p)=>!!u?.passives?.has(p);
 
@@ -65,7 +66,7 @@ export function itemTick(h,dt){
 export function useItem(h,slot){
   const it=ITEMS[h.items[slot]],p=it?.p.find(k=>ACTIVE[k]);
   if(!p||h.dead||h.stasisT>0||S.over||(h.itemCd[p]||0)>S.gameT)return false;
-  if(p==='stasis'){h.stasisT=2.5;h.dash=null;h.target=null;h.moveTo=null;ring(h.x,h.y,'#ffe08a',70)}
+  if(p==='stasis'){emit('cast',{u:h,type:'shield'});h.stasisT=2.5;h.dash=null;h.target=null;h.moveTo=null;ring(h.x,h.y,'#ffe08a',70)}
   else{
     for(const a of S.HER)if(a.team===h.team&&!a.dead&&dist(a,h)<500){shieldU(a,150+15*h.level,2.5,h);burst(a.x,a.y,'#ffe6a8',10)}
     ring(h.x,h.y,'#ffe6a8',500);

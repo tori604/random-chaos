@@ -245,13 +245,14 @@ function kill(t,src){
     burst(t.x,t.y,TCOL[t.team],60);ring(t.x,t.y,TCOL[t.team],300);
     for(const h of S.HER)if(h.team!==t.team)gainXp(h,150);
     if(t.kind==='tower')towerGold(t,src);
+    emit('fall',{t});
     pushFeed(TNAME[1-t.team]+'チーム',1-t.team,t.kind==='core'?'コア':'タワー',t.team,'破壊');
     if(t.kind==='core')later(1.2,()=>endGame(1-t.team));
   }
   if(killer&&killer.flags.chain&&!isStruct(t))aoe(killer,t.x,t.y,{r:190,delay:0,dmg:80+.6*AD(killer)+.4*AP(killer),dtype:'magic',color:'#ff6ad5'});
 }
 export const xpNeed=L=>160+95*(L-1);
-function gainXp(h,x){if(h.level>=18)return;h.xp+=x;while(h.level<18&&h.xp>=xpNeed(h.level)){h.xp-=xpNeed(h.level);h.level++;computeStats(h);if(!h.dead){ring(h.x,h.y,'#f3d27e',70)}if(h===S.player)addText(h.x,h.y-60,'レベル '+h.level,'#f3d27e',18);if([7,11,15].includes(h.level))grantAug(h)}}
+function gainXp(h,x){if(h.level>=18)return;h.xp+=x;while(h.level<18&&h.xp>=xpNeed(h.level)){h.xp-=xpNeed(h.level);h.level++;computeStats(h);if(!h.dead){ring(h.x,h.y,'#f3d27e',70)}if(h===S.player){emit('level',{t:h});addText(h.x,h.y-60,'レベル '+h.level,'#f3d27e',18)}if([7,11,15].includes(h.level))grantAug(h)}}
 /* ---------- 攻撃 ---------- */
 function autoHit(u,t){
   if(t.dead)return;
@@ -354,7 +355,8 @@ export function cdOf(h,k){let cd=h.def.ab[k].cd;if(k==='R')cd*=h.mods.rcd;return
 /* ---------- 英雄の更新 ---------- */
 function respawn(h){
   const at=h.revive;h.revive=null;
-  h.dead=false;computeStats(h,true);h.hp=at?h.maxHp*.4:h.maxHp;h.mp=h.maxMp;h.x=at?at.x:h.team?W-150:150;h.y=at?at.y:MIDY+rnd(-80,80);h.stunT=h.rootT=h.slowT=0;h.target=null;h.moveTo=null;h.retreat=false;ring(h.x,h.y,TCOL[h.team],80)}
+  h.dead=false;computeStats(h,true);h.hp=at?h.maxHp*.4:h.maxHp;h.mp=h.maxMp;h.x=at?at.x:h.team?W-150:150;h.y=at?at.y:MIDY+rnd(-80,80);h.stunT=h.rootT=h.slowT=0;h.target=null;h.moveTo=null;h.retreat=false;ring(h.x,h.y,TCOL[h.team],80);
+  if(h===S.player)emit('respawn',{t:h})}
 function updHero(h,dt){
   for(const k in h.cds)if(h.cds[k]>0)h.cds[k]-=dt;
   // ボットは、泉にいる間と倒れている間に買い物をする
@@ -427,10 +429,12 @@ function updTower(tw,dt){
   if(tw.target&&(!inR(tw.target)||(tw.target.kind==='hero'&&tw.aggroT<=0&&S.units.some(m=>m.kind==='minion'&&m.team!==tw.team&&inR(m)))))tw.target=null;
   if(!tw.target){let b=null,bd=1e9;for(const u of S.units)if(u.kind==='minion'&&u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}
     if(!b)for(const u of S.HER)if(u.team!==tw.team&&inR(u)){const d=dist(u,tw);if(d<bd){bd=d;b=u}}tw.target=b}
-  if(tw.target!==tw.lastTgt){tw.lastTgt=tw.target;tw.stack=0;tw.gen=(tw.gen||0)+1} // 狙いを変えたら、上がった分は戻る
+  if(tw.target!==tw.lastTgt){tw.lastTgt=tw.target;tw.stack=0;tw.gen=(tw.gen||0)+1; // 狙いを変えたら、上がった分は戻る
+    if(tw.target&&tw.target===S.player)emit('towerwarn',{u:tw,t:tw.target})}
   if(tw.target&&tw.atkCd<=0){tw.atkCd=.9;const t=tw.target;
     // 英雄には、同じ相手に続けて当てるほど強くなる（段階は弾の色と大きさで分かる）。ミニオンには、種類によらず同じダメージ
     const hero=t.kind==='hero',st=hero?tw.stack||0:0,gen=tw.gen; // 戻したあとに、古い弾が当たって段階を上げないように、世代を持たせる
+    emit('towershot',{u:tw,t});
     homing(tw,t,1100,()=>{
       if(!hero)dealDamage(tw,t,TUNE.towerMinionDmg*(1+.08*S.gameT/60),'auto','true');
       else{dealDamage(tw,t,(TUNE.towerDmg+TUNE.towerDmgPerMin*S.gameT/60)*(1+TUNE.towerStackUp*st),'auto','phys');if(tw.gen===gen){tw.stack=Math.min(TUNE.towerStackMax,st+1);tw.stackT=S.gameT}}

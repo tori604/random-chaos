@@ -109,7 +109,7 @@ console.log(`キー操作：${keys.length} 件`);
 await page.evaluate(() => { __game.randomizePick(); __game.startGame(); __game.chooseAug(0); __game.SET.castMode = 'preview'; __game.SET.rangeAlways = false });
 await page.keyboard.press('Escape'); await page.waitForTimeout(200);
 const btn = await page.evaluate(() => __game.S.pauseBtns.map(b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, key: b.key, val: b.val })));
-if (btn.length !== 4) bad('一時停止', 'ボタンが4つ出ていない');
+if (btn.filter(b => b.key === 'castMode' || b.key === 'rangeAlways').length !== 4) bad('一時停止', 'スキルと射程のボタンが4つ出ていない');
 for (const b of btn.filter(b => (b.key === 'castMode' && b.val === 'instant') || (b.key === 'rangeAlways' && b.val === true))) await page.mouse.click(b.x, b.y);
 const after = await page.evaluate(() => ({ s: { ...__game.SET }, saved: JSON.parse(localStorage.getItem('randomChaos.settings')), paused: __game.S.paused, moved: !!__game.player.moveTo }));
 if (after.s.castMode !== 'instant' || after.s.rangeAlways !== true) bad('一時停止', '設定のボタンで切り替わらない');

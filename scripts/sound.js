@@ -46,6 +46,7 @@ const res = await page.evaluate(async () => {
   const e = g.HER.find(h => h.team !== p.team);
   for (const u of g.units) if (u.kind === 'minion') u.dead = true;
   for (const h of g.HER) { h.x = 4500; h.y = 400 }
+  for (const h of g.HER) if (h !== p) { h.aiT = 1e9; h.stunT = 1e9 } // 敵と味方のボットは、勝手に動かさない
   p.x = 1500; e.x = 1600; g.update(1 / 60); p.isPlayer = true;
   const run = async fn => {
     await wait(); S.ev.length = 0;
@@ -85,6 +86,7 @@ const res = await page.evaluate(async () => {
   r = await run(() => S.ev.push({ k: 'cast', type: 'dash', u: e }));
   ok('見える敵のスキルは鳴る', r.dash === 1, JSON.stringify(r));
   const b = g.BUSHES[0];
+  e.revT = 0; e.mark = null; // 直前の攻撃や命中で「見えている」状態が残らないようにする
   e.x = b.x; e.y = b.y; p.x = b.x + 500; p.y = 400; g.update(1 / 60); S.ev.length = 0;
   ok('（草むらの敵は見えない）', !g.canSee(p.team, e));
   r = await run(() => S.ev.push({ k: 'cast', type: 'dash', u: e }, { k: 'attack', u: e, ranged: true }));
@@ -101,6 +103,53 @@ const res = await page.evaluate(async () => {
   return out;
 });
 for (const [name, cond, extra] of res) ok(name, cond, extra);
+
+// 6) 音量の設定：開始画面と一時停止画面で変えられて、保存される
+const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('randomChaos.settings') || '{}'));
+await page.reload(); await page.fill('#volume', '80');
+ok('開始画面の音量が保存される', (await saved()).volume === .8);
+await page.click('#mute'); ok('開始画面の消音が保存される', (await saved()).mute === true);
+await page.reload();
+ok('読み込み直しても、音量と消音が残る', await page.evaluate(() => __game.SET.volume === .8 && __game.SET.mute === true && document.getElementById('volume').value === '80'));
+await page.click('#mute'); await page.click('#go'); await page.click('.card >> nth=0');
+await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+const press = async (key, val) => {
+  const b = await page.evaluate(([k, v]) => (__game.S.pauseBtns || []).find(r => r.key === k && (v === null || r.val === v)), [key, val]);
+  if (b) await page.mouse.click(b.x + b.w / 2, b.y + b.h / 2);
+  await page.waitForTimeout(100);
+  return !!b;
+};
+ok('一時停止画面に音量の＋がある', await press('volume', .9));
+ok('一時停止画面で音量が上がる', (await saved()).volume === .9);
+await press('mute', null); ok('一時停止画面で消音にできる', (await saved()).mute === true);
+await press('mute', null); ok('消音を解除できる', (await saved()).mute === false);
+
+// 7) 買い物・レベルアップ・塔・勝敗の音
+await page.keyboard.press('Escape');
+const more = await page.evaluate(async () => {
+  const g = __game, S = g.S, C = g.combat, snd = g.sound, p = g.player, out = [];
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const clear = () => { for (const k in snd.soundStats) delete snd.soundStats[k] };
+  for (const h of g.HER) { h.aiT = 1e9; h.stunT = 1e9 }
+  S.nextWave = 1e9; p.gold = 5000; p.x = 100; p.y = 400; clear();
+  dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true }));
+  await frame();
+  document.querySelector('#shopRec [data-buy], #shopGrid [data-id]').click();
+  document.querySelector('#shopTree [data-root]')?.click();
+  await frame();
+  out.push(['買い物の音', snd.soundStats.buy >= 1, JSON.stringify(snd.soundStats)]);
+  dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true }));
+  const tw = g.units.find(u => u.kind === 'tower' && u.team !== p.team && u.tier === 1);
+  p.x = tw.x - 300; p.y = tw.y; p.hp = p.maxHp = 1e6; clear();
+  for (let i = 0; i < 90; i++) await frame();
+  out.push(['塔に狙われた警告と、塔の弾の音', snd.soundStats.towerwarn >= 1 && snd.soundStats.towershot >= 1, JSON.stringify(snd.soundStats)]);
+  clear(); C.dealDamage(p, tw, 1e9, 'auto', 'true'); await frame();
+  out.push(['塔の破壊の音', snd.soundStats.fall === 1, JSON.stringify(snd.soundStats)]);
+  clear(); g.endGame(p.team); await frame();
+  out.push(['勝ちの音', snd.soundStats.win === 1, JSON.stringify(snd.soundStats)]);
+  return out;
+});
+for (const [name, cond, extra] of more) ok(name, cond, extra);
 
 console.log(`効果音と演出の確認：${out.length} 件`);
 for (const m of ng) console.log('NG ', m);

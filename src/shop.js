@@ -4,6 +4,7 @@ import { S } from './state.js';
 import { ITEMS, BUILDS, TIER_NAME, TIER_COLOR, itemDesc, feeOf } from './items.js';
 import { iconSVG } from './itemIcons.js';
 import { SLOTS, SELL_RATE, canShop, priceOf, buyError, buy, sell, undo, treeOf } from './store.js';
+import { emit } from './events.js';
 
 const el=id=>document.getElementById(id);
 let tab='rec',selected='ruby',drawn='',query='';
@@ -116,7 +117,7 @@ export function initShop(){
   el('shopSearch').addEventListener('keydown',e=>e.stopPropagation()); // 検索欄に打った文字が、ゲームのキー操作にならないように
   root.addEventListener('contextmenu',e=>{
     const b=e.target.closest('[data-slot]');
-    if(b){sell(S.player,+b.dataset.slot);refreshShop()}
+    if(b){if(sell(S.player,+b.dataset.slot))emit('sell');refreshShop()}
   });
   root.addEventListener('click',e=>{
     const b=e.target.closest('button');
@@ -125,12 +126,12 @@ export function initShop(){
     el('shopMsg').textContent='';
     if(b.dataset.cat){tab=b.dataset.cat;query='';el('shopSearch').value='';renderGrid()}
     else if(b.id==='shopClose')return closeShop();
-    else if(b.id==='shopUndo')undo(S.player);
+    else if(b.id==='shopUndo'){if(undo(S.player))emit('sell')}
     else if(b.dataset.buy){
       const id=b.dataset.buy;
       // チェックの付いた材料は、二重に買わないようにする
       const err=b.classList.contains('owned')&&!('root' in b.dataset)?'その材料はもう持っています':buyError(S.player,id);
-      if(err)el('shopMsg').textContent=err;else buy(S.player,id);
+      if(err)el('shopMsg').textContent=err;else if(buy(S.player,id))emit('buy');
       showDetail(id);
     }
     else if(b.dataset.id)return select(b.dataset.id);

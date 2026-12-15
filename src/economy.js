@@ -1,6 +1,7 @@
 // ゴールド：時間経過、ミニオン、英雄キルと賞金首、タワープレート
 import { rnd, dist, S } from './state.js';
 import { addText } from './combat.js';
+import { emit } from './events.js';
 
 export const GOLD={
   start:1400,perSec:4,
@@ -22,7 +23,7 @@ export function minionGold(t,src){
   if(hitter){
     const g=Math.round(last*(hitter.flags.lh?1.5:1)); // 小銭拾い：ラストヒットのゴールド+50%
     addGold(hitter,g);hitter.cs++;
-    if(hitter===S.player)addText(t.x,t.y-30,'+'+g,'#ffd54a',18);
+    if(hitter===S.player){emit('coin',{t:hitter});addText(t.x,t.y-30,'+'+g,'#ffd54a',18)}
   }
   for(const h of nearby(1-t.team,t))if(h!==hitter)addGold(h,Math.round(rnd(lo-.49,hi+.49)));
 }
@@ -38,7 +39,7 @@ export function heroGold(victim,killer,assists){
   const g=bountyOf(victim);
   if(killer){
     addGold(killer,g);killer.streak++;killer.deathStreak=0;
-    if(killer===S.player)addText(victim.x,victim.y-30,'+'+g,'#ffd54a',22);
+    if(killer===S.player){emit('coin',{t:killer});addText(victim.x,victim.y-30,'+'+g,'#ffd54a',22)}
   }
   for(const a of assists)addGold(a,Math.round(g*GOLD.assistRate/assists.length));
   victim.streak=0;victim.deathStreak++;
@@ -52,7 +53,7 @@ export function towerPlates(t){
     const list=nearby(1-t.team,t);
     for(const h of list){
       const g=Math.round(GOLD.plate/list.length);addGold(h,g);
-      if(h===S.player)addText(t.x,t.y-60,'プレート +'+g,'#ffd54a',16);
+      if(h===S.player){emit('coin',{t:h});addText(t.x,t.y-60,'プレート +'+g,'#ffd54a',16)}
     }
   }
 }

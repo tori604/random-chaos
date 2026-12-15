@@ -71,6 +71,19 @@ export const SFX={
   takedown:[d=>notes(d,[392,523],{dur:.18,type:'triangle',vol:.12,step:.09}),.3],
   death:[d=>{notes(d,[330,262,196,131],{dur:.35,type:'sawtooth',vol:.13,step:.14});noise(d,{dur:.6,f:700,to:100,type:'lowpass',vol:.25})},.5],
   pop:[d=>tone(d,{f:300,to:140,dur:.08,type:'triangle',vol:.16}),.09],
+  towershot:[d=>{tone(d,{f:260,to:90,dur:.22,type:'square',vol:.13});noise(d,{dur:.12,f:700,type:'lowpass',vol:.22})},.2],
+  towerwarn:[d=>notes(d,[880,880],{dur:.11,type:'square',vol:.17,step:.16}),1],
+  fall:[d=>{noise(d,{dur:1,f:900,to:80,type:'lowpass',vol:.55});tone(d,{f:110,to:35,dur:.9,vol:.4});noise(d,{dur:.25,f:2000,vol:.2,at:.12})},.5],
+  coin:[d=>notes(d,[1318,1760],{dur:.13,type:'triangle',vol:.2,step:.06}),.08],
+  level:[d=>notes(d,[523,659,784,1046,1318],{dur:.24,type:'triangle',vol:.16,step:.06}),.3],
+  augopen:[d=>notes(d,[392,587,880],{dur:.5,vol:.13,step:.1}),.3],
+  augpick:[d=>{notes(d,[784,1046,1568],{dur:.35,type:'triangle',vol:.13,step:.04});noise(d,{dur:.3,f:4000,to:8000,vol:.07})},.2],
+  buy:[d=>{noise(d,{dur:.05,f:5000,vol:.14});notes(d,[988,1480],{dur:.16,type:'triangle',vol:.17,step:.07,at:.02})},.1],
+  sell:[d=>notes(d,[880,587],{dur:.14,type:'triangle',vol:.17,step:.07}),.1],
+  respawn:[d=>{tone(d,{f:220,to:880,dur:.4,type:'triangle',vol:.17});noise(d,{dur:.4,f:500,to:3000,vol:.1})},.5],
+  win:[d=>notes(d,[523,659,784,1046,784,1046],{dur:.45,type:'triangle',vol:.2,step:.15}),1],
+  lose:[d=>notes(d,[440,392,349,262],{dur:.6,type:'triangle',vol:.2,step:.24}),1],
+  tick:[d=>tone(d,{f:700,dur:.08,type:'triangle',vol:.25}),.05],
 };
 
 // 鳴らす。vol は 0〜1、pan は左右（-1〜1）
@@ -105,6 +118,12 @@ const HANDLE={
   heal:e=>playAt('heal',e,e.t),
   shield:e=>playAt('shield',e,e.t),
   down:e=>playAt('pop',e,e.t),
+  towershot:e=>playAt('towershot',e,e.u),
+  towerwarn:()=>play('towerwarn'),
+  fall:()=>play('fall',.8), // 塔とコアの破壊は、どこにいても聞こえる
+  coin:()=>play('coin'),level:()=>play('level'),respawn:()=>play('respawn'),
+  augopen:()=>play('augopen'),augpick:()=>play('augpick'),buy:()=>play('buy'),sell:()=>play('sell'),
+  win:()=>play('win'),lose:()=>play('lose'),
   kill:e=>{
     const me=S.player;
     if(e.t===me)play('death');else if(e.u===me)play('kill');else if(e.assists.includes(me))play('assist');else play('takedown',.6);
